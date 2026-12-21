@@ -386,6 +386,7 @@ const LETTER = {
       <button class="btn fill" id="yes">Yes</button>
       <button class="btn quiet" id="notyet">Not yet</button>
     </div>
+    <small style="display:block;margin:22px auto 0;max-width:350px;font:12px/1.5 var(--sans);color:#745636">This story records pages viewed and time on each page without asking for your name.</small>
     <p class="soft fade" id="later" data-t="later" style="margin-top:34px"></p>
   </section>
 
@@ -650,26 +651,36 @@ const LETTER = {
     }
   };
 
-  // One count per milestone per document. No persistent visitor identifier.
-  const counted = new Set();
-  function countStage(page_no) {
-    if (counted.has(page_no) || document.visibilityState !== 'visible') return;
-    counted.add(page_no);
-    fetch('https://dfojomocbbpidebwdbde.supabase.co/rest/v1/rpc/story_count', {
+  // This visit exists only in memory. Each update is a complete snapshot.
+  const visit = window.crypto?.randomUUID?.();
+  const times = Array(7).fill(0);
+  let sequence = 0, path = '0', since = null;
+  function record(status, next = cur) {
+    if (!visit || (!sequence && status !== 'visible')) return;
+    const now = performance.now();
+    if (since !== null) times[cur] = Math.min(604800000, times[cur] + now - since);
+    since = status === 'visible' ? now : null;
+    if (next !== cur) {
+      path += next;
+      if (path.length > 201) path = path.slice(0,101) + path.slice(-100);
+    }
+    fetch('https://dfojomocbbpidebwdbde.supabase.co/rest/v1/rpc/story_visit', {
       method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true,
       headers: {'Content-Type':'application/json', apikey:'sb_publishable_tqmUSuNrEx3i5sGEU_qQYQ_7JTumjjT'},
-      body: JSON.stringify({page_no})
+      body: JSON.stringify({v:visit,n:++sequence,path,ms:times.map(Math.round),status})
     }).catch(() => {});
   }
-  function countVisible() { countStage(0); countStage(cur); }
-  document.addEventListener('visibilitychange', countVisible);
-  countVisible();
+  function visibility() { record(document.hidden ? 'hidden' : 'visible'); }
+  document.addEventListener('visibilitychange', visibility);
+  window.addEventListener('pagehide', () => record('left'));
+  window.addEventListener('pageshow', e => { if (e.persisted) visibility(); });
+  setInterval(() => { if (!document.hidden) record('visible'); }, 15000);
+  visibility();
 
   function show(i) {
     scenes[cur].classList.remove('active');
-    if (cur === 6 && i === 0) countStage(7);
+    record(document.hidden ? 'hidden' : 'visible', i);
     cur = i;
-    countStage(i);
     scenes[cur].classList.add('active');
     document.body.classList.toggle('home', cur === 0);
     if (cur === 0) dust.start(); else dust.stop();
