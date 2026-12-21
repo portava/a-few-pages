@@ -1,991 +1,123 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#faf5ef">
 <meta name="robots" content="noindex, nofollow, noarchive">
-<title>For Su</title>
-<style>
-  :root {
-    --bg: #faf5ef;
-    --ivory: #2b2321;
-    --text: rgba(43,35,33,.84);
-    --muted: #9a8a80;
-    --gold: #b08a4f;
-    --gold-hi: #9a7442;
-    --hair: rgba(176,138,79,.3);
-    --display: "Didot", "Bodoni 72", "Bodoni MT", "Playfair Display", Georgia, serif;
-    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
-    --sans: "Avenir Next", "Helvetica Neue", ui-sans-serif, -apple-system, sans-serif;
-    --ease: cubic-bezier(.22,.61,.36,1);
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; min-height: 100%; }
-  body {
-    background: radial-gradient(ellipse 120% 70% at 50% -10%, #f7e3de 0%, var(--bg) 62%) fixed, var(--bg);
-    color: var(--text);
-    font-family: var(--serif);
-    font-size: 19px;
-    line-height: 1.8;
-    -webkit-font-smoothing: antialiased;
-    overflow-x: hidden;
-  }
-  /* film grain */
-  .grain { position: fixed; inset: -50%; pointer-events: none; z-index: 50; opacity: .045;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
-
-  main { min-height: 100vh; display: grid; place-items: center; padding: 72px 24px 96px; }
-  .scene { width: 100%; max-width: 580px; display: none; }
-  .scene.active { display: block; animation: enter 1.4s var(--ease) both; }
-  @keyframes enter { from { opacity: 0; transform: translateY(18px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
-  .center { text-align: center; }
-
-  /* type */
-  .label { font-family: var(--sans); font-size: 11px; letter-spacing: .34em; text-transform: uppercase; color: var(--gold); margin: 0 0 22px; }
-  .numeral { font-family: var(--display); font-size: 15px; letter-spacing: .3em; color: var(--gold); margin: 0 0 14px; display: flex; align-items: center; gap: 14px; }
-  .numeral::after { content: ""; height: 1px; width: 48px; background: var(--hair); }
-  h1, h2 { font-family: var(--display); font-weight: 400; color: var(--ivory); letter-spacing: .005em; line-height: 1.15; margin: 0 0 30px; }
-  h1 { font-size: clamp(38px, 8vw, 58px); }
-  h2 { font-size: clamp(30px, 6vw, 42px); }
-  p { margin: 0 0 22px; }
-  .hint { font-family: var(--sans); font-size: 11px; letter-spacing: .26em; text-transform: uppercase; color: var(--muted); text-align: center; margin: 18px 0 0; transition: color .8s; }
-  .hint.gold { color: var(--gold); }
-  .soft { color: var(--muted); }
-  .fade { opacity: 0; transform: translateY(10px); transition: opacity 1.4s var(--ease), transform 1.4s var(--ease); }
-  .fade.on { opacity: 1; transform: none; }
-  .rule { width: 0; height: 1px; background: var(--gold); margin: 0 auto 30px; transition: width 1.6s var(--ease); }
-  .rule.on { width: 64px; }
-
-  /* buttons */
-  .actions { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 52px; }
-  .center .actions, .actions.center { justify-content: center; }
-  button { font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  .btn { font-family: var(--sans); font-size: 11px; letter-spacing: .3em; text-transform: uppercase; padding: 17px 34px; background: transparent; color: var(--gold); border: 1px solid var(--gold); border-radius: 0; transition: background .5s, color .5s, opacity .8s, border-color .5s; }
-  .btn:hover:not(:disabled) { background: var(--gold); color: var(--bg); }
-  .btn:disabled { opacity: .18; cursor: default; }
-  .btn.quiet { border-color: var(--hair); color: var(--muted); }
-  .btn.quiet:hover { background: transparent; color: var(--ivory); border-color: var(--muted); }
-  .back { background: none; border: 0; padding: 8px 0; font-family: var(--sans); font-size: 11px; letter-spacing: .3em; text-transform: uppercase; color: var(--muted); transition: color .4s; }
-  .back:hover { color: var(--ivory); }
-  button:focus-visible, .board:focus-visible { outline: 1px solid var(--gold); outline-offset: 6px; }
-
-  /* progress */
-  .bar { position: fixed; top: 0; left: 0; right: 0; height: 2px; background: rgba(176,138,79,.12); z-index: 20; opacity: 0; transition: opacity 1s; }
-  .bar.show { opacity: 1; }
-  .bar span { display: block; height: 100%; width: 0; background: var(--gold); transition: width 1.4s var(--ease); }
-
-  /* monogram */
-  .monogram { position: relative; width: 132px; height: 132px; margin: 0 auto 38px; display: grid; place-items: center; }
-  .monogram svg { position: absolute; inset: 0; overflow: visible; }
-  .monogram circle { fill: none; stroke: var(--gold); stroke-width: .8; stroke-dasharray: 415; stroke-dashoffset: 415; animation: draw 2.6s .3s var(--ease) forwards; }
-  .monogram circle.inner { stroke-opacity: .4; animation-delay: .8s; }
-  .monogram span { font-family: var(--display); font-size: 60px; color: var(--gold); line-height: 1; opacity: 0; animation: appear 2s 1.2s var(--ease) forwards; }
-  @keyframes draw { to { stroke-dashoffset: 0; } }
-  @keyframes appear { to { opacity: 1; } }
-  #later { font-style: italic; }
-
-  /* ---------- Page I: the king ---------- */
-  .plinth { position: relative; height: 190px; margin: 8px auto 0; width: 220px; }
-  .plinth::after { content: ""; position: absolute; left: 0; right: 0; bottom: 18px; height: 1px; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
-  .king { position: absolute; left: 50%; bottom: 19px; width: 72px; margin-left: -36px; padding: 0; background: none; border: 0;
-    transform-origin: 82% 100%; transition: transform 1.9s cubic-bezier(.55,0,.3,1.15); }
-  .king svg { display: block; width: 72px; height: auto; filter: drop-shadow(0 12px 18px rgba(120,90,50,.22)); }
-  .king:not(.down) { animation: breathe 3.2s ease-in-out infinite; }
-  .king.down { transform: rotate(90deg) translate(-4px, -2px); }
-  @keyframes breathe { 50% { filter: brightness(1.18); } }
-
-  /* ---------- Page II: featured line ---------- */
-  .feature { font-family: var(--display); font-size: clamp(24px, 5vw, 32px); line-height: 1.4; color: var(--gold-hi); margin: 44px 0 0; position: relative; padding-top: 30px; }
-  .feature::before { content: ""; position: absolute; top: 0; left: 0; height: 1px; width: 0; background: var(--gold); transition: width 2s .6s var(--ease); }
-  .feature.on::before { width: 64px; }
-
-  /* ---------- Page III: chess memories ---------- */
-  .frame { width: min(328px, 86vw); margin: 4px auto 10px; padding: 10px; border: 1px solid var(--hair); background: #fffdf9; box-shadow: 0 24px 40px -30px rgba(120,80,60,.45); }
-  .board { position: relative; width: 100%; aspect-ratio: 1; display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr); cursor: pointer; }
-  .board.done { cursor: default; }
-  .sq.l { background: #fbf6ef; } .sq.d { background: #ead8cb; }
-  .pc { position: absolute; width: 12.5%; height: 12.5%; display: grid; place-items: center; font-size: clamp(24px, 7.4vw, 33px); line-height: 1;
-    font-family: "Apple Symbols", "Segoe UI Symbol", "DejaVu Sans", serif; transition: left 1.3s var(--ease), top 1.3s var(--ease); pointer-events: none; }
-  .pc.hers { color: var(--gold); text-shadow: 0 2px 6px rgba(176,138,79,.35); }
-  .pc.mine { color: #4a3b36; text-shadow: 0 2px 6px rgba(43,35,33,.18); }
-  .target { position: absolute; width: 12.5%; height: 12.5%; pointer-events: none; transition: left .6s, top .6s, opacity .6s; }
-  .target::after { content: ""; position: absolute; inset: 22%; border: 1px solid var(--gold); border-radius: 50%; animation: ping 2s ease-out infinite; }
-  @keyframes ping { 0% { transform: scale(.6); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
-  .memory span { opacity: 0; transition: opacity 1.6s var(--ease); }
-  .memory span.on { opacity: 1; }
-  .little { display: flex; justify-content: space-between; gap: 8px; margin-top: 46px; padding-top: 30px; border-top: 1px solid var(--hair); }
-  .little figure { margin: 0; flex: 1; text-align: center; }
-  .little svg { width: 30px; height: 30px; fill: none; stroke: var(--gold); stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; }
-  .little figcaption { font-family: var(--sans); font-size: 9.5px; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); margin-top: 8px; }
-
-  /* ---------- Page IV: date + dawn ---------- */
-  .date { display: flex; align-items: center; gap: 18px; margin: 0 0 34px; }
-  .date::before, .date::after { content: ""; flex: 1; height: 1px; background: var(--hair); }
-  .date span { font-family: var(--display); font-style: italic; font-size: 22px; color: var(--gold-hi); letter-spacing: .04em; }
-  .dawn { position: relative; height: 220px; margin: 40px 0 34px; overflow: hidden; border: 1px solid var(--hair); background: linear-gradient(#5a5170, #8f7f9c 70%, #a796a8); }
-  .dawn .day { position: absolute; inset: 0; opacity: 0; transition: opacity 4s ease; background: linear-gradient(#f6dcd5 0%, #f8d9c4 45%, #f6cf9e 78%, #fbe6c8 100%); }
-  .dawn .sun { position: absolute; left: 30%; top: 100%; width: 66px; height: 66px; margin-left: -33px; border-radius: 50%;
-    background: radial-gradient(circle, #fff3d6, #f3cd8a 60%, rgba(243,205,138,0) 72%); box-shadow: 0 0 80px 30px rgba(240,200,130,.35); transition: top 4s cubic-bezier(.2,.6,.3,1); }
-  .dawn .horizon { position: absolute; left: 0; right: 0; top: 74%; height: 1px; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
-  .dawn .sea { position: absolute; left: 0; right: 0; top: 74%; bottom: 0; background: linear-gradient(rgba(70,55,80,.18), rgba(70,55,80,.4)); }
-  .dawn.up .day { opacity: 1; }
-  .dawn.up .sun { top: 50%; }
-  .clock { position: absolute; top: 16px; left: 20px; z-index: 2; font-family: var(--display); font-size: 32px; color: #fff6ea; letter-spacing: .02em; transition: color 3s; }
-  .dawn.up .clock { color: #7a5634; }
-  .clock small { font-family: var(--sans); font-size: 10px; letter-spacing: .3em; margin-left: 6px; }
-  .clock.ring { animation: ring 1s ease; }
-  @keyframes ring { 15%,45% { transform: translateX(-2px); } 30%,60% { transform: translateX(2px); } 75% { transform: none; } }
-  .bag { position: absolute; top: 0; right: 52px; z-index: 2; padding: 0; background: none; border: 0; display: flex; flex-direction: column; align-items: center; transform-origin: 50% 0; }
-  .bag .chain { width: 1px; height: 34px; background: var(--gold); }
-  .bag .body { width: 36px; height: 104px; border-radius: 3px; position: relative;
-    background: linear-gradient(90deg, #8a4a4a, #c4847f 42%, #d7a09a 52%, #93514f); box-shadow: 0 16px 26px -12px rgba(90,40,40,.55); }
-  .bag .body::before, .bag .body::after { content: ""; position: absolute; left: 0; right: 0; height: 1px; background: var(--gold); opacity: .8; }
-  .bag .body::before { top: 14px; } .bag .body::after { bottom: 14px; }
-  .baglabel { position: absolute; right: 16px; bottom: 12px; z-index: 2; font-family: var(--sans); font-size: 9.5px; letter-spacing: .28em; text-transform: uppercase; color: rgba(255,255,255,.9); text-shadow: 0 1px 4px rgba(60,40,50,.35); }
-  .strike { position: absolute; right: 100px; top: 70px; z-index: 3; font-family: var(--sans); font-size: 10px; letter-spacing: .34em; text-transform: uppercase; color: var(--gold-hi); pointer-events: none; animation: strike 1s var(--ease) forwards; }
-  @keyframes strike { from { opacity: 1; transform: translateX(10px); } to { opacity: 0; transform: translateX(-16px); } }
-
-  /* ---------- Page V: smile ---------- */
-  .smile { display: block; width: 150px; margin: 0 auto 34px; overflow: visible; }
-  .smile path { fill: none; stroke: var(--gold); stroke-width: 1.4; stroke-linecap: round; stroke-dasharray: 200; stroke-dashoffset: 200; }
-  .smile.go path { animation: draw 1.4s var(--ease) forwards; }
-  .smile.go .mouth { animation-delay: .7s; animation-duration: 2.2s; }
-  .signature { font-family: var(--display); font-style: italic; font-size: 26px; color: var(--gold-hi); text-align: right; margin-top: 34px; }
-
-  .final .monogram { margin-bottom: 30px; }
-
-  /* ================= Opening screen ================= */
-  .aurora, #dust { position: fixed; inset: 0; pointer-events: none; transition: opacity 1.6s ease; opacity: 0; }
-  body.home .aurora, body.home #dust { opacity: 1; }
-  .aurora { z-index: 0; overflow: hidden; }
-  .aurora i { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .75; animation: drift 22s ease-in-out infinite alternate; }
-  .aurora i:nth-child(1) { width: 60vmax; height: 60vmax; left: -18vmax; top: -22vmax; background: radial-gradient(circle, #f4c9c3, transparent 65%); }
-  .aurora i:nth-child(2) { width: 55vmax; height: 55vmax; right: -20vmax; top: 10vh; background: radial-gradient(circle, #f3ddb2, transparent 65%); animation-duration: 26s; animation-delay: -8s; }
-  .aurora i:nth-child(3) { width: 50vmax; height: 50vmax; left: 10vw; bottom: -30vmax; background: radial-gradient(circle, #e8d5ec, transparent 65%); animation-duration: 30s; animation-delay: -15s; }
-  @keyframes drift { 0% { transform: translate(0,0) scale(1); } 50% { transform: translate(6vw, 4vh) scale(1.12); } 100% { transform: translate(-4vw, 7vh) scale(.95); } }
-  #dust { z-index: 1; width: 100%; height: 100%; }
-  main { position: relative; z-index: 2; }
-
-  .seal { position: relative; width: 210px; height: 210px; margin: 0 auto 26px; display: grid; place-items: center; }
-  .seal .monogram { margin: 0; }
-  .seal::before { content: ""; position: absolute; inset: 34px; border-radius: 50%; background: radial-gradient(circle, rgba(255,250,242,.95), rgba(255,250,242,0) 70%); box-shadow: 0 30px 60px -30px rgba(176,120,90,.45); }
-  .ringtext { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; opacity: 0; animation: appear 2s 1.8s var(--ease) forwards, spin 70s linear infinite; }
-  .ringtext text { font-family: var(--sans); font-size: 8.6px; letter-spacing: .32em; text-transform: uppercase; fill: var(--gold); }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  .monogram span {
-    background: linear-gradient(110deg, #9a7442 35%, #f6e7c2 50%, #9a7442 65%); background-size: 260% 100%;
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-    animation: appear 2s 1.2s var(--ease) forwards, shimmer 7s 3.2s ease-in-out infinite;
-  }
-  @keyframes shimmer { 0% { background-position: 100% 0; } 45%, 100% { background-position: -60% 0; } }
-
-  #s0 h1 .hw { display: inline-block; opacity: 0; transform: translateY(26px); filter: blur(8px); animation: rise 1.5s var(--ease) forwards; }
-  @keyframes rise { to { opacity: 1; transform: none; filter: none; } }
-  #s0 .label, #s0 [data-t="ask"], #s0 .actions { opacity: 0; animation: appear 1.6s var(--ease) forwards; }
-  #s0 .label { animation-delay: .9s; }
-  #s0 [data-t="ask"] { animation-delay: 2.6s; font-style: italic; font-size: 20px; }
-  #s0 .actions { animation-delay: 3.1s; }
-
-  .btn.fill { background: var(--gold); color: #fffaf2; border-color: var(--gold); position: relative; overflow: hidden; box-shadow: 0 14px 30px -16px rgba(150,110,60,.7); }
-  .btn.fill:hover:not(:disabled) { background: #9a7442; color: #fffaf2; }
-  .btn.fill::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.55) 50%, transparent 65%); transform: translateX(-120%); animation: sweep 5s 4s ease-in-out infinite; }
-  body.home main { padding-top: 40px; padding-bottom: 40px; }
-  #s0 h1 { margin-bottom: 24px; }
-  #s0 .rule { margin-bottom: 24px; }
-  #s0 .actions { margin-top: 34px; }
-  @media (max-height: 820px) {
-    .seal { width: 176px; height: 176px; margin-bottom: 18px; }
-    .seal .monogram { transform: scale(.8); }
-    #s0 h1 { font-size: clamp(34px, 7vw, 50px); }
-  }
-
-  /* ---- Flowers: white tulips + pink roses ---- */
-  .bouquet { position: fixed; bottom: -6px; z-index: 1; width: min(30vw, 300px); pointer-events: none; opacity: 0; transition: opacity 1.6s ease; }
-  body.home .bouquet { opacity: 1; }
-  .bouquet.left { left: -10px; }
-  .bouquet.right { right: -10px; transform: scaleX(-1); }
-  .bouquet svg { display: block; width: 100%; height: auto; overflow: visible; transform-origin: 30% 100%; animation: grow 2.4s .3s var(--ease) both, sway 9s 2.7s ease-in-out infinite; }
-  .bouquet.right svg { animation-delay: .6s, 3.4s; animation-duration: 2.4s, 11s; }
-  @keyframes grow { from { transform: translateY(40%) rotate(-4deg); opacity: 0; } to { transform: none; opacity: 1; } }
-  @keyframes sway { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(1.6deg); } }
-  .bouquet .head { transform-box: fill-box; transform-origin: 50% 100%; animation: nod 7s ease-in-out infinite; }
-  .bouquet .head:nth-of-type(2n) { animation-duration: 9s; animation-delay: -3s; }
-  @keyframes nod { 50% { transform: rotate(2.5deg); } }
-  @media (max-width: 600px) { .bouquet { width: 46vw; } }
-  @media (max-height: 700px) and (max-width: 600px) { .bouquet { width: 30vw; } }
-
-  /* ---- Badminton serve transition (on "Yes") ---- */
-  .serve { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
-  .serve .sx, .serve .sy { position: absolute; left: 0; top: 0; }
-  .serve .shuttle { display: block; width: 58px; height: auto; margin: -17px 0 0 -46px; filter: drop-shadow(0 6px 10px rgba(120,90,50,.25)); }
-  .serve .racket { position: absolute; width: 70px; height: auto; transform-origin: 50% 96%; opacity: 0; }
-  .serve.compact { background: rgba(250,245,239,.93); overflow: hidden; }
-  .serve.compact .racket { width: 70px; height: 150px; filter: contrast(1.4); }
-  .serve.compact .shuttle { width: 78px; height: 44px; margin: -22px 0 0 -61px;
-    transform-origin: 78% 50%; filter: contrast(1.35) drop-shadow(0 5px 6px #89602b55); }
-  .serve.compact ~ .trail { z-index: 61; }
-  .serve.still .racket { opacity: 1; transform: rotate(18deg); }
-  .serve.still .shuttle { transform: translate(56px,-38px) rotate(-36deg); }
-  .trail { position: fixed; z-index: 59; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; pointer-events: none;
-    background: radial-gradient(circle, #f1dca8, rgba(201,160,90,.0) 70%); box-shadow: 0 0 8px 2px rgba(220,180,110,.55); animation: trailfade .9s ease-out forwards; }
-  @keyframes trailfade { to { opacity: 0; transform: scale(.2) translateY(10px); } }
-
-  /* ---- Closing: K-pop dancer ---- */
-  .stage { position: relative; width: 240px; height: 270px; margin: 0 auto 6px; }
-  .stage::before { content: ""; position: absolute; left: 50%; top: 6px; width: 230px; height: 260px; margin-left: -115px;
-    background: radial-gradient(ellipse 50% 55% at 50% 45%, rgba(244,201,195,.55), rgba(244,201,195,0) 70%); }
-  .stage .floor { position: absolute; left: 50%; bottom: 14px; width: 150px; height: 16px; margin-left: -75px; border-radius: 50%;
-    background: radial-gradient(ellipse, rgba(176,138,79,.28), rgba(176,138,79,0) 70%); }
-  .stage svg { position: relative; display: block; width: 100%; height: 100%; overflow: visible; }
-  .stage .limb { stroke: var(--gold); stroke-width: 6; stroke-linecap: round; fill: none; }
-  .stage .head { fill: #fffaf2; stroke: var(--gold); stroke-width: 3.5; }
-  .stage .hair { fill: none; stroke: #9a7442; stroke-width: 6; stroke-linecap: round; }
-  .stage .hand { fill: var(--gold); }
-  .count { position: absolute; top: 4px; right: 4px; font-family: var(--display); font-style: italic; font-size: 22px; color: var(--gold); opacity: 0; }
-  .count.pop { animation: countpop .45s var(--ease); }
-  @keyframes countpop { 0% { opacity: 0; transform: scale(1.5); } 30% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
-  .star { position: absolute; width: 10px; height: 10px; pointer-events: none; animation: star 1s ease-out forwards; }
-  .star::before { content: ""; position: absolute; inset: 0; background: var(--gold); clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
-  @keyframes star { from { opacity: 1; transform: scale(.4); } to { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.1) rotate(80deg); } }
-  .ps { max-width: 420px; margin: 18px auto 0; }
-  .ps .label { margin-bottom: 10px; }
-  .ps p { font-family: var(--display); font-style: italic; font-size: clamp(22px, 5vw, 27px); line-height: 1.45; color: var(--ivory); margin: 0; }
-  .final .closing { margin-top: 44px; padding-top: 30px; border-top: 1px solid var(--hair); }
-  .final .actions { gap: 36px; margin-top: 34px; }
-
-  /* ---- Page I: "tap the king" cue ---- */
-  .king:not(.down)::before, .king:not(.down)::after { content: ""; position: absolute; left: 50%; bottom: -10px; width: 96px; height: 26px; margin-left: -48px;
-    border: 1px solid var(--gold); border-radius: 50%; animation: ping 2.2s ease-out infinite; pointer-events: none; }
-  .king:not(.down)::after { animation-delay: 1.1s; }
-  .king:not(.down):hover svg { filter: drop-shadow(0 12px 22px rgba(176,138,79,.45)) brightness(1.08); }
-  .tapcue { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 22px 0 0; font-family: var(--sans); font-size: 11px;
-    letter-spacing: .3em; text-transform: uppercase; color: var(--gold); opacity: 0; transition: opacity 1s var(--ease); }
-  .tapcue.on { opacity: 1; animation: bob 2.2s ease-in-out infinite; }
-  .tapcue.gone { opacity: 0 !important; animation: none; }
-  .tapcue svg { width: 18px; height: 18px; fill: none; stroke: var(--gold); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
-  @keyframes bob { 50% { transform: translateY(-4px); } }
-  @keyframes sweep { 0% { transform: translateX(-120%); } 30%, 100% { transform: translateX(120%); } }
-
-
-  @media (max-width: 480px) {
-    body { font-size: 17.5px; line-height: 1.75; }
-    main { padding: 60px 20px 80px; }
-    .bag { right: 36px; }
-    .little figcaption { font-size: 8.5px; letter-spacing: .14em; }
-  }
-  /* The opening film takes the seal's place when playback is available. */
-  .cinema {
-    position: relative; display: block; width: min(100%, 408px, 49vh); width: min(100%, 408px, 49svh);
-    height: auto; aspect-ratio: 1; margin: 0 auto 24px; border-radius: 18px;
-    background: #382128; box-shadow: 0 0 0 4px #fffbf4, 0 0 0 5px var(--hair), 0 16px 40px -16px #67342c61;
-  }
-  #openingFilm { display: block; width: 100%; height: 100%; border-radius: inherit; }
-  .cinema:not([hidden]) + .seal, .cinema[hidden], #later:not(.on) { display: none; }
-  #playFilm {
-    position: absolute; inset: 0; border: 0; background: linear-gradient(transparent 55%, #2a160c66);
-    border-radius: inherit; color: white; padding-bottom: 7%; width: 100%; height: 100%;
-    display: flex; align-items: flex-end; justify-content: center;
-  }
-  #playFilm[hidden] { display: none; }
-  #playFilm span {
-    border-radius: 24px; background: #331d17df; border: 1px solid #fff4d79c;
-    display: inline-flex; align-items: center; gap: 10px; padding: 12px 20px;
-    font: 14px var(--sans); color: #fffaf2; transition: background .2s;
-  }
-  #playFilm:hover span, #playFilm:focus-visible span { background: #603723; }
-  #playFilm span::before { content: ""; border: 6px solid transparent; border-left: 10px solid; border-right: none; }
-  body.home main { min-height: 100svh; padding-block: 26px; }
-  #s0 .label { margin-bottom: 10px; }
-  #s0 h1 { text-wrap: balance; margin-bottom: 16px; }
-  #s0 .rule { margin-bottom: 14px; }
-  #s0 .actions { margin-top: 20px; }
-  @media (max-height: 690px) {
-    .cinema { width: min(100%, max(188px, 42svh)); margin-bottom: 16px; }
-    #s0 h1 { font-size: 30px; margin-bottom: 10px; }
-    #s0 .rule { margin-bottom: 8px; }
-    #s0 [data-t="ask"] { margin-bottom: 10px; }
-    #s0 .actions { margin-top: 10px; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
-  }
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob:; style-src 'unsafe-inline'; connect-src 'self' https://dfojomocbbpidebwdbde.supabase.co; img-src data: blob:; media-src blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>A message from your Sir!</title>
+<style id="paper">
+:root{color-scheme:light;--wine:#793d3b;--ink:#382725;--ochre:#b08754;--sans:"Avenir Next","Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%}
+body{color:var(--ink);font-family:Georgia,"Times New Roman",serif;background:#faf5ef;
+background-image:radial-gradient(ellipse at 8% 2%,#f6d9d1a6,transparent 49%),radial-gradient(ellipse at 90% 93%,#efd9bd87,transparent 51%),radial-gradient(ellipse at 48% 41%,#fffdf8,transparent 65%);-webkit-font-smoothing:antialiased}
+body:before{content:"";position:fixed;inset:0;opacity:.049;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 150 150' width='150' height='150' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='150' height='150' filter='url(%23g)'/%3E%3C/svg%3E")}
+main{display:grid;min-height:100vh;min-height:100svh;place-items:center;padding:28px 22px;text-align:center}
+#invitation{width:min(100%,540px);min-width:0;position:relative}
+#envelope{display:block;width:min(270px,68vw);height:auto;margin:0 auto 20px;overflow:visible}
+h1,h2{font-family:"Iowan Old Style",Baskerville,"Palatino Linotype",Georgia,serif;font-weight:400;margin:0 auto;text-wrap:balance;letter-spacing:-.033em}
+h1{font-size:clamp(35px,9.3vw,55px);line-height:1.09}
+em{display:block;font-weight:400;color:var(--wine)}
+.rule{height:7px;margin:25px auto 30px;display:flex;justify-content:center;align-items:center;gap:12px}
+.rule:before,.rule:after{content:"";background:linear-gradient(90deg,transparent,#c49a65);height:1px;width:57px}
+.rule:after{transform:rotate(180deg)}
+.rule i{width:6px;height:6px;background:#bc9058;transform:rotate(45deg)}
+#lock{width:min(100%,308px);margin:auto}
+button,input{font-family:var(--sans);font-size:16px;color:var(--ink);-webkit-appearance:none;appearance:none}
+button{cursor:pointer;border:0;-webkit-tap-highlight-color:transparent;transition:background .2s,color .2s}
+button:disabled{opacity:.72;cursor:progress}
+button:focus-visible{outline:2px solid var(--ochre);outline-offset:4px}
+.field{border:1px solid #c6a88a;display:flex;align-items:center;gap:13px;background:#fffdf880;padding:0 18px;border-radius:8px;color:#89644c}
+.field:focus-within{border-color:#8e5347;box-shadow:0 0 0 3px #af79521c}
+.field svg{flex:none;width:19px;height:21px}
+input{width:100%;min-width:0;height:51px;outline:0;background:none;border:0;padding:0;letter-spacing:.28em}
+input::placeholder{font-size:15px;letter-spacing:.005em;color:#826d61;opacity:1}
+button{display:inline-flex;align-items:center;justify-content:center;height:53px;padding:0 20px;border-radius:8px;letter-spacing:.015em;font-weight:500}
+#submit{margin-top:13px;width:100%;background:#753c3b;color:#fffbf3;gap:15px;box-shadow:0 6px 14px -8px #6c302b67}
+#submit:hover{background:#60302f}
+.feedback{font:14px/1.5 var(--sans);color:#863632;max-width:330px;margin:13px auto 0;min-height:1.5em}
+#choice h2{font-size:clamp(30px,7.3vw,40px);line-height:1.2;max-width:485px;outline:none}
+#choice p[lang]{margin:14px auto 28px;line-height:1.5;max-width:370px;font-size:clamp(17px,4.5vw,20px);font-style:italic;color:#82584c;text-wrap:balance}
+.options{display:flex;align-items:center;gap:14px;justify-content:center;flex-wrap:wrap}
+.options button{background:#fffbf7aa;border:1px solid #b18866;color:#733633;min-width:min(150px,100%);font:20px Georgia,serif}
+.options button:hover,.options button:focus-visible{background:#753c3b;color:#fffbf3}
+@media(max-width:380px){.options{gap:9px}.options button{min-width:0;flex:1;padding-inline:9px;font-size:18px}}
+@media(max-height:650px){#envelope{width:min(205px,56vw);margin-bottom:10px}.rule{margin:18px auto 22px}main{padding-block:20px}}
+@media(max-height:460px){#envelope{width:132px;margin-bottom:4px}h1{font-size:32px}h1 em{display:inline}.rule{margin:13px auto 17px}#choice h2{font-size:26px}#choice p[lang]{margin:10px auto 16px}}
+@media(prefers-reduced-motion:no-preference){
+  #invitation,#choice{animation:arrive .65s cubic-bezier(.22,.7,.32,1) both}
+  @keyframes arrive{from{transform:translateY(9px);opacity:0}to{opacity:1;transform:none}}
+}
 </style>
 </head>
-<body class="home">
-<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
-<canvas id="dust" aria-hidden="true"></canvas>
-<div class="bouquet left" aria-hidden="true"></div>
-<div class="bouquet right" aria-hidden="true"></div>
-<div class="serve" id="serve" aria-hidden="true" hidden>
-  <svg class="racket" id="racket" viewBox="0 0 70 150">
-    <ellipse cx="35" cy="40" rx="26" ry="36" fill="none" stroke="#b08a4f" stroke-width="2.2"/>
-    <g stroke="#cbb79f" stroke-width=".7" opacity=".9">
-      <path d="M17 14v52M24 7v66M31 4v72M38 4v72M45 7v66M52 14v52"/>
-      <path d="M11 22h48M9 31h52M9 40h52M9 49h52M11 58h48M15 67h40"/>
-    </g>
-    <path d="M35 76v62" stroke="#b08a4f" stroke-width="3" stroke-linecap="round"/>
-    <rect x="31" y="112" width="8" height="34" rx="3" fill="#9a7442"/>
-  </svg>
-  <div class="sx" id="sx"><div class="sy" id="sy">
-    <svg class="shuttle" id="shuttle" viewBox="0 0 60 34">
-      <path d="M2 3 L38 12.5 L38 21.5 L2 31 Z" fill="#fffdf8" stroke="#cbb79f" stroke-width="1"/>
-      <path d="M10 6 L38 14 M10 28 L38 20 M18 9 L38 15.5 M18 25 L38 18.5" stroke="#e2d4c2" stroke-width=".8"/>
-      <rect x="36" y="11" width="4" height="12" rx="1" fill="#b08a4f"/>
-      <circle cx="47" cy="17" r="8.5" fill="#c9a46a"/>
-      <circle cx="44.5" cy="14.5" r="3" fill="#ecd8a8" opacity=".8"/>
-    </svg>
-  </div></div>
-</div>
-
-<!--
-  =====================================================================
-  ALL OF THE WORDS ARE IN THE LETTER OBJECT BELOW. Edit them freely.
-  =====================================================================
--->
-<script>
-const LETTER = {
-  to:    "Su",
-  from:  "Draie",
-  title: "A few things I should have said",
-
-  // Opening: the letter asks before it opens.
-  ask:   "May I tell you a few things?",
-  later: "Of course. Take all the time you need. This will be here whenever you’re ready.",
-
-  // Page I — tap the gold king to lay it down; then the words appear.
-  kingHint: "In chess, when you know you were wrong, you lay down your king.",
-  kingDone: "I was wrong.",
-  page1: [
-    "I’m truly sorry for what happened in Huế. I should have asked before I acted. Having done something before did not mean I could assume you were comfortable with it again.",
-    "You told me how scared you felt when you got back. I wish I could have been there to comfort you. I’m sorry my actions made you feel scared. I should have listened to you, asked first, and respected your boundaries. You deserved to feel safe with me.",
-    "I never meant to break your heart, but my intentions don’t take away the hurt I caused. I’m deeply sorry."
-  ],
-
-  // Page II — nothing to tap. The words come to her on their own.
-  page2Hint: "Nothing to tap here. You shouldn’t have to ask.",
-  page2: [
-    "The other night, you asked why I never valued you. I said I did, and I meant it. But after thinking about it, I understand that caring about you wasn’t enough if my actions didn’t make you feel valued.",
-    "You wanted us to do more together—to share experiences and enjoy each other more. I didn’t give that the attention it deserved. I’m disappointed in myself for overlooking something you were trying to tell me."
-  ],
-  page2Feature: "You deserved care you could feel, without having to keep asking for it.",
-
-  // Page III — each chess move brings back one memory.
-  // "join": true continues the same paragraph instead of starting a new one.
-  page3Moves: [
-    { text: "I miss the friendship we were forming." },
-    { text: " Playing chess, going on dates, talking on the phone all night,", join: true },
-    { text: " and being at your house when you wouldn’t let me fall asleep because we still had more to say.", join: true },
-    { text: "I loved hearing you talk about business and life. You would become so focused and passionate, and I admired that side of you." },
-    { text: "You let me see so many parts of yourself. Being yourself around me made it easier for me to open up too. Those moments meant a lot to me, and they still do." }
-  ],
-
-  // Page IV
-  metDate: "October 6, 2026",
-  page4: [
-    "We met by chance on October 6, 2026. Neither of us was looking for a relationship, but you became someone important to me.",
-    "You brought me peace and helped me express feelings I usually kept hidden. I’m sorry I didn’t give you that same comfort consistently."
-  ],
-  page4After: "Lately, I’ve been back in the gym, training in Muay Thai, and waking up at 6:30. Sometimes I hear your encouragement in the back of my mind. Our conversations helped me return to those habits. Keeping them is my responsibility, but I wanted you to know that your words stayed with me.",
-
-  // Page V
-  page5: [
-    "I’m not asking you to excuse what happened or put your feelings aside. You don’t owe me forgiveness or a reply.",
-    "I appreciate your willingness to be my friend. I’d like to get to know you more fully, beyond my romantic feelings, while respecting whatever boundaries you need.",
-    "I’m not asking us to get back together. I hope we can feel comfortable around each other again. I understand that rebuilding that comfort takes more than a message—it takes listening, patience, and care in how I treat you.",
-    "I’m grateful we met. I should have been more thoughtful with your trust, and I’m sorry."
-  ],
-
-  // Closing screen: a K-pop dance, then this note.
-  ps: "You killed it in that video you showed me. Keep up the good work.",
-  final: "Thank you for reading."
-};
-</script>
-
-<div class="grain" aria-hidden="true"></div>
-<div class="bar" id="bar" aria-hidden="true"><span></span></div>
-
+<body>
 <main>
-  <!-- 0 · Opening: asks before it opens -->
-  <section class="scene center active" id="s0">
-    <div class="cinema">
-    <video id="openingFilm" width="720" height="720" preload="metadata" playsinline controls
-           poster="opening.jpg" src="opening.mp4" aria-label="A sunset cartoon for Su, with instrumental music">
-      <a href="opening.mp4">Watch the opening cartoon</a>
-    </video>
-    <button id="playFilm" type="button" hidden aria-label="Play the 20-second cartoon with sound"><span>Play · 0:20</span></button>
-    </div>
-    <div class="seal" aria-hidden="true">
-      <svg class="ringtext" viewBox="0 0 210 210">
-        <defs><path id="circ" d="M105,105 m-92,0 a92,92 0 1,1 184,0 a92,92 0 1,1 -184,0"/></defs>
-        <text><textPath href="#circ" id="ringText" textLength="576" lengthAdjust="spacing"></textPath></text>
-      </svg>
-      <div class="monogram">
-        <svg viewBox="0 0 132 132"><circle cx="66" cy="66" r="65"/><circle class="inner" cx="66" cy="66" r="58"/></svg>
-        <span data-initial></span>
-      </div>
-    </div>
-    <p class="label">For <span data-t="to"></span></p>
-    <h1 data-t="title"></h1>
-    <div class="rule" id="openRule"></div>
-    <p data-t="ask"></p>
-    <div class="actions center">
-      <button class="btn fill" id="yes">Yes</button>
-      <button class="btn quiet" id="notyet">Not yet</button>
-    </div>
-    <p class="soft fade" id="later" data-t="later" style="margin-top:34px"></p>
-  </section>
-
-  <!-- I · I'm sorry -->
-  <section class="scene" id="s1">
-    <p class="numeral">I</p>
-    <h2>I’m sorry</h2>
-    <div class="plinth">
-      <button class="king" id="king" aria-label="Lay down my king">
-        <svg viewBox="0 0 60 100" aria-hidden="true">
-          <defs>
-            <linearGradient id="gold" x1="0" x2="1">
-              <stop offset="0" stop-color="#8a6e3e"/><stop offset=".45" stop-color="#ead39f"/><stop offset=".6" stop-color="#c9a96b"/><stop offset="1" stop-color="#6e5530"/>
-            </linearGradient>
-          </defs>
-          <g fill="url(#gold)">
-            <path d="M28.2 2h3.6v6.2H38v3.6h-6.2V18h-3.6v-6.2H22V8.2h6.2z"/>
-            <path d="M17 35c-4-9 4-15 13-11 9-4 17 2 13 11l-2.5 6h-21z"/>
-            <rect x="17" y="41" width="26" height="3.4" rx="1.6"/>
-            <path d="M21.5 44.4c.8 15-2.6 27-7 37.6h31c-4.4-10.6-7.8-22.6-7-37.6z"/>
-            <rect x="11" y="82" width="38" height="5" rx="2"/>
-            <rect x="7" y="87" width="46" height="7" rx="2.5"/>
-          </g>
-        </svg>
-      </button>
-    </div>
-    <p class="tapcue" id="tapcue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11"/><path d="M12 10.5V9a1.5 1.5 0 0 1 3 0v2"/><path d="M15 10.5a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-.5a5.5 5.5 0 0 1-4.6-2.5L5 14.5a1.5 1.5 0 0 1 2.4-1.8L9 14.5"/><path d="M6 4.5 4.5 3M10.5 2V.5M15 4.5 16.5 3"/></svg>Tap the king</p>
-    <p class="hint" id="kingHint"></p>
-    <div id="p1" style="margin-top:40px"></div>
-    <div class="actions"><button class="back" data-back>Back</button><button class="btn" data-next disabled>Continue</button></div>
-  </section>
-
-  <!-- II · I understand your question now -->
-  <section class="scene" id="s2">
-    <p class="numeral">II</p>
-    <h2>I understand your question now</h2>
-    <p class="hint fade" id="p2hint" data-t="page2Hint" style="text-align:left;margin:-8px 0 34px"></p>
-    <div id="p2"></div>
-    <p class="feature fade" id="p2f" data-t="page2Feature"></p>
-    <div class="actions"><button class="back" data-back>Back</button><button class="btn" data-next disabled>Continue</button></div>
-  </section>
-
-  <!-- III · What I remember -->
-  <section class="scene" id="s3">
-    <p class="numeral">III</p>
-    <h2>What I remember</h2>
-    <div class="frame">
-      <div class="board" id="board" role="button" tabindex="0" aria-label="Play the next move"></div>
-    </div>
-    <p class="hint" id="boardHint">Tap the board to play the next move</p>
-    <div class="memory" id="p3" style="margin-top:36px" aria-live="polite"></div>
-    <div class="little fade" id="little" aria-label="Little things">
-      <figure><svg viewBox="0 0 32 32"><path d="M5 9l14 5v4L5 23z"/><path d="M9 10.5v11M13 12v8"/><circle cx="23" cy="16" r="4"/></svg><figcaption>Badminton</figcaption></figure>
-      <figure><svg viewBox="0 0 32 32"><path d="M4 8c4-2 8-2 12 0v17c-4-2-8-2-12 0z"/><path d="M28 8c-4-2-8-2-12 0v17c4-2 8-2 12 0z"/></svg><figcaption>Books</figcaption></figure>
-      <figure><svg viewBox="0 0 32 32"><path d="M16 25c-2.5-2.5-4-6-2.5-12 1 1 2 2.2 2.5 3.5.5-1.3 1.5-2.5 2.5-3.5 1.5 6 0 9.5-2.5 12z"/><path d="M16 25c-4 0-8.5-2.5-11-7 3.5-.5 7 .5 9.5 3M16 25c4 0 8.5-2.5 11-7-3.5-.5-7 .5-9.5 3"/></svg><figcaption>Yoga</figcaption></figure>
-      <figure><svg viewBox="0 0 32 32"><path d="M12 23V9l13-3v14"/><circle cx="9" cy="23" r="3"/><circle cx="22" cy="20" r="3"/></svg><figcaption>K-pop</figcaption></figure>
-      <figure><svg viewBox="0 0 32 32"><path d="M16 4c5 0 6 6 7.5 11 2 6-1.5 13-7.5 13S6.5 21 8.5 15C10 10 11 4 16 4z"/><circle cx="16" cy="19" r="3.6"/></svg><figcaption>Avocado</figcaption></figure>
-    </div>
-    <div class="actions"><button class="back" data-back>Back</button><button class="btn" data-next disabled>Continue</button></div>
-  </section>
-
-  <!-- IV · What stayed with me -->
-  <section class="scene" id="s4">
-    <p class="numeral">IV</p>
-    <h2>What stayed with me</h2>
-    <div class="date fade" id="date"><span data-t="metDate"></span></div>
-    <div id="p4"></div>
-    <div class="dawn" id="dawn">
-      <div class="day"></div><div class="sun"></div><div class="sea"></div><div class="horizon"></div>
-      <div class="clock" id="clock" aria-hidden="true">6:27<small>AM</small></div>
-      <button class="bag" id="bag" aria-label="Strike the heavy bag"><span class="chain"></span><span class="body"></span></button>
-      <span class="baglabel" id="baglabel">Muay Thai</span>
-    </div>
-    <p class="fade" id="p4after" data-t="page4After"></p>
-    <div class="actions"><button class="back" data-back>Back</button><button class="btn" data-next disabled>Continue</button></div>
-  </section>
-
-  <!-- V · What I hope for -->
-  <section class="scene" id="s5">
-    <svg class="smile" id="smile" viewBox="0 0 150 80" aria-hidden="true">
-      <path d="M38 22q9-9 18 0"/><path d="M94 22q9-9 18 0"/><path class="mouth" d="M30 44Q75 86 120 44"/>
-    </svg>
-    <p class="numeral">V</p>
-    <h2>What I hope for</h2>
-    <div id="p5"></div>
-    <p class="signature fade" id="sig">— <span data-t="from"></span></p>
-    <div class="actions"><button class="back" data-back>Back</button><button class="btn" data-next disabled>Close the letter</button></div>
-  </section>
-
-  <!-- Final -->
-  <section class="scene center final" id="s6">
-    <div class="stage" id="stage" aria-hidden="true">
-      <div class="floor"></div>
-      <span class="count" id="count"></span>
-      <svg viewBox="0 0 200 240">
-        <g id="dBody">
-          <g id="dLegL"><line class="limb" x1="94" y1="140" x2="94" y2="174"/><g id="dShinL"><line class="limb" x1="94" y1="174" x2="94" y2="208"/></g></g>
-          <g id="dLegR"><line class="limb" x1="106" y1="140" x2="106" y2="174"/><g id="dShinR"><line class="limb" x1="106" y1="174" x2="106" y2="208"/></g></g>
-          <g id="dTorso">
-            <line class="limb" x1="100" y1="140" x2="100" y2="88"/>
-            <line class="limb" x1="90" y1="92" x2="110" y2="92"/>
-            <g id="dArmL"><line class="limb" x1="90" y1="92" x2="90" y2="118"/><g id="dForeL"><line class="limb" x1="90" y1="118" x2="90" y2="142"/><circle class="hand" cx="90" cy="144" r="3.5"/></g></g>
-            <g id="dArmR"><line class="limb" x1="110" y1="92" x2="110" y2="118"/><g id="dForeR"><line class="limb" x1="110" y1="118" x2="110" y2="142"/><circle class="hand" cx="110" cy="144" r="3.5"/></g></g>
-            <g id="dHead">
-              <g id="dHair"><path class="hair" d="M108 62 C122 60 128 74 124 90"/></g>
-              <circle class="head" cx="100" cy="68" r="13"/>
-            </g>
-          </g>
-        </g>
-      </svg>
-    </div>
-    <div class="ps">
-      <p class="label">P.S.</p>
-      <p data-t="ps"></p>
-    </div>
-    <div class="closing">
-      <p data-t="final" style="font-family:var(--display);font-size:24px;color:var(--ivory);margin:0 0 6px"></p>
-      <p class="label" style="margin:0">— <span data-t="from"></span></p>
-    </div>
-    <div class="actions center"><button class="back" id="encore">Encore</button><button class="back" id="again">Read again</button></div>
-  </section>
+<div id="invitation">
+<svg id="envelope" viewBox="0 0 292 167" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <linearGradient id="paperShade" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#fffbf2"/><stop offset="1" stop-color="#edd0ae"/></linearGradient>
+  <linearGradient id="flap" x1=".5" x2=".55" y2="1"><stop stop-color="#fffdf7"/><stop offset="1" stop-color="#f9e6cf"/></linearGradient>
+  <radialGradient id="resin" cx=".38" cy=".29" r=".78"><stop stop-color="#c46554"/><stop offset=".78" stop-color="#9e3e38"/><stop offset="1" stop-color="#652523"/></radialGradient>
+  <filter id="shadow" x="-50%" y="-50%" width="200%" height="215%"><feDropShadow dx="1" dy="7" stdDeviation="7" flood-color="#73381a" flood-opacity=".18"/></filter>
+  <path id="leaf" d="M0 0Q-11-7-7-20Q3-14 0 0Z" fill="#9b9a74"/>
+  <g id="branch">
+   <path d="M0 0Q-41-22-50-76M-30-32Q-41-42-53-43M-19-18Q-28-35-22-56" stroke="#96875e" fill="none" stroke-width="1.4"/>
+   <use href="#leaf" transform="translate(-49 -70) rotate(-2) scale(.91)"/>
+   <use href="#leaf" transform="translate(-42 -49) rotate(42) scale(.9)"/>
+   <use href="#leaf" transform="translate(-44 -55) rotate(-41) scale(.88)"/>
+   <use href="#leaf" transform="translate(-49 -42) rotate(-50) scale(.82)"/>
+   <use href="#leaf" transform="translate(-30 -31) rotate(-64)"/>
+   <use href="#leaf" transform="translate(-24 -39) rotate(46) scale(.76)"/>
+   <use href="#leaf" transform="translate(-22 -53) rotate(28) scale(.87)"/>
+   <path d="M-13-10Q-38-19-58-14M-47-15l-5-6" stroke="#b89968" fill="none"/>
+   <g fill="#ca9770"><circle cx="-58" cy="-14" r="3.1"/><circle cx="-52" cy="-21" r="2.3"/><circle cx="-48" cy="-11" r="1.9"/></g>
+  </g>
+  <path id="spark" d="M0-8Q.5-.7 5 0Q.4.5 0 8Q-.5.5-5 0Q-.5-.4 0-8" fill="#bc8b4c"/>
+ </defs>
+ <use href="#branch" transform="translate(84 129) rotate(-8)"/>
+ <use href="#branch" transform="translate(212 115) scale(-1 1) rotate(-12)"/>
+ <g fill="#b58a55"><use href="#spark" x="80" y="27"/><use href="#spark" x="248" y="26"/><use href="#spark" x="263" y="126"/><use href="#spark" x="15" y="91"/><circle cx="31" cy="134" r="1.4"/><circle cx="276" cy="83" r="1.8"/><circle cx="94" cy="19" r="1.6"/><circle cx="255" cy="18" r="1.3"/></g>
+ <g transform="rotate(-6 146 88)" filter="url(#shadow)" stroke-linejoin="round">
+  <rect x="61" y="33" width="170" height="109" rx="5" fill="url(#paperShade)" stroke="#c69964"/>
+  <path d="M63 139L137 79Q146 73 155 79L229 139Q228 142 225 142H67Q63 142 63 139" fill="url(#flap)" stroke="#cea77b"/>
+  <path d="M62 38L138 105Q146 111 154 105L230 38Z" fill="#a9683d" opacity=".15"/>
+  <path d="M62 37Q62 33 67 33H225Q230 33 230 37L154 100Q146 106 138 100Z" fill="url(#flap)" stroke="#c79d70"/>
+  <path d="M65 34L140 95Q146 99 152 95L227 34" fill="none" stroke="#d1a777" stroke-width=".8"/>
+  <g transform="translate(146 94)">
+   <path d="M-20 0Q-20-9-15-13Q-10-21-2-19Q6-22 10-17Q21-14 19-5Q23 3 17 10Q16 17 8 18Q0 23-6 19Q-15 19-17 11Q-21 8-20 0" fill="#743425" opacity=".22" transform="translate(0 3)"/>
+   <path d="M-20 0Q-20-9-15-13Q-10-21-2-19Q6-22 10-17Q21-14 19-5Q23 3 17 10Q16 17 8 18Q0 23-6 19Q-15 19-17 11Q-21 8-20 0" fill="url(#resin)" stroke="#903e34"/>
+   <circle r="15" stroke="#792b24" fill="none" stroke-width="1.8"/>
+   <circle r="14" stroke="#e29677" opacity=".68" fill="none"/>
+   <path d="M0 8C-3 5-10 1-9-4Q-7-11 0-5Q7-11 9-4C10 1 3 5 0 8Z" fill="#f6c991" stroke="#7e3027" stroke-width="1.25"/>
+  </g>
+ </g>
+</svg>
+<section id="locked">
+ <h1>A message from <em>your Sir!</em></h1>
+ <div class="rule" aria-hidden="true"><i></i></div>
+ <form id="lock" method="post" autocomplete="off">
+  <label class="field">
+   <svg viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.45" aria-hidden="true"><rect x="3" y="9" width="14" height="11" rx="2.5"/><path d="M5.5 9V6a4.5 4.5 0 0 1 9 0v3M10 13v3" stroke-linecap="round"/></svg>
+   <input id="pass" type="password" inputmode="numeric" placeholder="Password" aria-label="Password" aria-describedby="error" autocomplete="off" required>
+  </label>
+  <button id="submit" type="submit">Open message <svg width="21" height="14" viewBox="0 0 21 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1 7h18m-6-6 6 6-6 6"/></svg></button>
+  <div id="error" class="feedback" role="status"></div>
+  <noscript>Please enable JavaScript to open this message.</noscript>
+ </form>
+</section>
+<section id="choice" hidden>
+ <h2 tabindex="-1">Would you like to read in English or Vietnamese?</h2>
+ <p lang="vi">Em muốn đọc bằng tiếng Anh hay tiếng Việt?</p>
+ <div class="options"><button type="button" data-lang="en">English</button><button type="button" data-lang="vi" lang="vi">Tiếng Việt</button></div>
+ <div class="feedback" role="status"></div>
+</section>
+</div>
 </main>
-
-<script>
-(function () {
-  const $ = (s, r = document) => r.querySelector(s);
-  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const T = ms => reduced ? 0 : ms;
-  const later = (fn, ms) => setTimeout(fn, T(ms));
-
-  const film = $('#openingFilm');
-  const playFilm = $('#playFilm');
-  function showCover() {
-    film.controls = false;
-    playFilm.hidden = false;
-  }
-  function showSeal() { film.parentElement.hidden = true; }
-  film.addEventListener('error', showSeal);
-  if (film.error) showSeal();
-  showCover();
-  playFilm.addEventListener('click', () => {
-    playFilm.hidden = true;
-    film.controls = true;
-    film.play().catch(showCover);
-  });
-  film.addEventListener('ended', () => {
-    showCover();
-    film.load();
-  });
-
-  // ---- text ----
-  document.title = 'For ' + LETTER.to;
-  $$('[data-t]').forEach(el => el.textContent = LETTER[el.dataset.t]);
-  $$('[data-initial]').forEach(el => el.textContent = LETTER.to.charAt(0));
-  function paras(id, list) {
-    const box = $('#' + id);
-    return list.map(t => { const p = document.createElement('p'); p.className = 'fade'; p.textContent = t; box.appendChild(p); return p; });
-  }
-  const p1 = paras('p1', LETTER.page1);
-  const p2 = paras('p2', LETTER.page2);
-  const p4 = paras('p4', LETTER.page4);
-  const p5 = paras('p5', LETTER.page5);
-
-
-  // ---- flowers (drawn in SVG, no images needed) ----
-  (function () {
-    const rose = (x, y, s, r = 0) => `
-      <g class="head" transform="translate(${x} ${y}) rotate(${r}) scale(${s})">
-        <path d="M-27 4 C-30 -14 -16 -28 0 -27 C17 -28 30 -14 27 4 C24 20 10 27 0 27 C-10 27 -24 20 -27 4Z" fill="#f4c2c7"/>
-        <path d="M-24 6 C-25 -8 -14 -20 -2 -18 C-12 -10 -16 2 -10 14 C-16 14 -22 11 -24 6Z" fill="#eeadb5"/>
-        <path d="M24 6 C25 -8 14 -21 2 -19 C12 -11 15 2 9 14 C16 14 22 11 24 6Z" fill="#eba3ad"/>
-        <path d="M-15 -2 C-16 -14 -4 -20 6 -16 C15 -12 17 -2 12 7 C7 15 -6 16 -12 9 C-15 6 -15 2 -15 -2Z" fill="#e7949f"/>
-        <path d="M-8 -3 C-8 -10 2 -13 7 -8 C11 -3 8 5 2 7 C-4 8 -7 3 -5 -1 C-3 -5 2 -5 3 -2" fill="none" stroke="#c9707f" stroke-width="1.6" stroke-linecap="round"/>
-        <path d="M-20 12 C-12 22 12 22 20 12" fill="none" stroke="#e39aa5" stroke-width="1.2"/>
-      </g>`;
-    const tulip = (x, y, s, r = 0) => `
-      <g class="head" transform="translate(${x} ${y}) rotate(${r}) scale(${s})">
-        <path d="M-15 0 C-18 -20 -12 -34 -7 -40 C-4 -28 0 -26 0 -26 C0 -26 4 -28 7 -40 C12 -34 18 -20 15 0 C11 11 -11 11 -15 0Z" fill="#fffefb" stroke="#cbb79f" stroke-width="1.3"/>
-        <path d="M-8 3 C-10 -15 -4 -34 0 -42 C4 -34 10 -15 8 3 C5 8 -5 8 -8 3Z" fill="#f3eadf" stroke="#cbb79f" stroke-width="1.3"/>
-        <path d="M-12 2 C-6 9 6 9 12 2" fill="none" stroke="#f1d3cf" stroke-width="3" opacity=".7"/>
-      </g>`;
-    const stem = d => `<path d="${d}" fill="none" stroke="#9fb08f" stroke-width="2.4" stroke-linecap="round"/>`;
-    const leaf = (d, c = '#adbd9c') => `<path d="${d}" fill="${c}"/>`;
-    const dots = [[150,150],[160,138],[171,150],[143,168],[176,170],[122,112],[132,100]]
-      .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.2" fill="#d8bd8c"/>`).join('');
-    const svg = `
-      <svg viewBox="0 0 240 340" xmlns="http://www.w3.org/2000/svg">
-        ${stem('M40 340 C46 260 60 170 72 92')}
-        ${stem('M60 340 C80 280 104 230 126 196')}
-        ${stem('M22 340 C24 290 26 250 34 196')}
-        ${stem('M80 340 C120 300 160 280 196 262')}
-        ${stem('M70 340 C100 280 140 200 160 150')}
-        ${leaf('M44 300 C20 270 10 236 14 206 C34 232 44 262 46 300Z', '#a6b796')}
-        ${leaf('M52 270 C78 246 96 210 98 182 C74 206 58 236 52 270Z')}
-        ${leaf('M66 330 C110 318 140 300 162 278 C126 288 94 304 66 330Z', '#97aa88')}
-        ${leaf('M30 318 C10 300 2 280 4 262 C18 278 28 296 30 318Z', '#b4c3a4')}
-        ${dots}
-        ${tulip(72, 92, 1.05, 6)}
-        ${tulip(34, 196, .9, -8)}
-        ${tulip(160, 150, .8, 14)}
-        ${rose(126, 196, 1.05, -6)}
-        ${rose(196, 262, .82, 10)}
-        ${rose(96, 268, .7, -14)}
-      </svg>`;
-    $$('.bouquet').forEach(b => b.innerHTML = svg);
-  })();
-
-  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-  scrollTo(0, 0);
-  addEventListener('load', () => scrollTo(0, 0));
-  // ---- opening: ring text, title words, gold dust ----
-  $('#ringText').textContent = (LETTER.title + '  ·  For ' + LETTER.to + '  ·  ').repeat(1);
-  (function () {
-    const h = $('#s0 h1'); const words = h.textContent.split(' ');
-    h.textContent = '';
-    words.forEach((w, i) => { const s = document.createElement('span'); s.className = 'hw'; s.textContent = w; s.style.animationDelay = (1.1 + i * .14) + 's'; h.appendChild(s); if (i < words.length - 1) h.appendChild(document.createTextNode(' ')); });
-  })();
-  const dust = (function () {
-    const c = $('#dust'), ctx = c.getContext('2d');
-    let W, H, dpr, parts = [], raf = null;
-    function size() { dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; c.width = W * dpr; c.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
-    function make(y) { return { x: Math.random() * W, y: y ?? Math.random() * H, r: .5 + Math.random() * 1.7, v: .12 + Math.random() * .35, sway: Math.random() * Math.PI * 2, tw: Math.random() * Math.PI * 2 }; }
-    function init() { size(); const n = Math.round(Math.min(90, W * H / 14000)); parts = Array.from({ length: n }, () => make()); }
-    function frame() {
-      ctx.clearRect(0, 0, W, H);
-      for (const p of parts) {
-        p.y -= p.v; p.sway += .01; p.tw += .03; p.x += Math.sin(p.sway) * .25;
-        if (p.y < -10) Object.assign(p, make(H + 10));
-        const a = .25 + .45 * (Math.sin(p.tw) * .5 + .5);
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(190,150,85,${a})`; ctx.shadowColor = 'rgba(230,190,120,.8)'; ctx.shadowBlur = 6; ctx.fill();
-      }
-      raf = requestAnimationFrame(frame);
-    }
-    addEventListener('resize', size);
-    init();
-    return {
-      start() { if (!raf && !reduced) frame(); },
-      stop() { if (raf) cancelAnimationFrame(raf); raf = null; }
-    };
-  })();
-  dust.start();
-
-  function stagger(els, start, step) { els.forEach((e, i) => later(() => e.classList.add('on'), start + i * step)); return start + els.length * step; }
-
-  // ---- scenes / locks ----
-  const scenes = $$('.scene');
-  const unlocked = new Set();
-  const started = new Set();
-  const bar = $('#bar'), barFill = $('#bar span');
-  let cur = 0;
-  function unlock(i) { unlocked.add(i); const b = $('[data-next]', scenes[i]); if (b) b.disabled = false; }
-
-  const enter = {
-    0: () => later(() => $('#openRule').classList.add('on'), 600),
-    1: () => {
-      const down = $('#king').classList.contains('down');
-      $('#kingHint').textContent = down ? LETTER.kingDone : LETTER.kingHint;
-      if (!down) later(() => $('#tapcue').classList.add('on'), 1400);
-    },
-    2: () => {
-      if (started.has(2)) return; started.add(2);
-      later(() => $('#p2hint').classList.add('on'), 500);
-      const end = stagger(p2, 1700, 2600);
-      later(() => $('#p2f').classList.add('on'), end + 600);
-      later(() => unlock(2), end + 2200);
-    },
-    4: () => {
-      if (started.has(4)) return; started.add(4);
-      later(() => $('#date').classList.add('on'), 400);
-      const end = stagger(p4, 1200, 1500);
-      later(sunrise, end);
-    },
-    6: () => dancer.play(),
-    5: () => {
-      const s = $('#smile'); s.classList.remove('go'); void s.getBoundingClientRect(); s.classList.add('go');
-      if (started.has(5)) return; started.add(5);
-      const end = stagger(p5, 1600, 1600);
-      later(() => $('#sig').classList.add('on'), end + 400);
-      later(() => unlock(5), end + 1400);
-    }
-  };
-
-  // This visit exists only in memory. Each update is a complete snapshot.
-  const visit = window.crypto?.randomUUID?.();
-  const times = Array(7).fill(0);
-  let sequence = 0, path = '0', since = null;
-  function record(status, next = cur) {
-    if (!visit || (!sequence && status !== 'visible')) return;
-    const now = performance.now();
-    if (since !== null) times[cur] = Math.min(604800000, times[cur] + now - since);
-    since = status === 'visible' ? now : null;
-    if (next !== cur) {
-      path += next;
-      if (path.length > 201) path = path.slice(0,101) + path.slice(-100);
-    }
-    fetch('https://dfojomocbbpidebwdbde.supabase.co/rest/v1/rpc/story_visit', {
-      method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true,
-      headers: {'Content-Type':'application/json', apikey:'sb_publishable_tqmUSuNrEx3i5sGEU_qQYQ_7JTumjjT'},
-      body: JSON.stringify({v:visit,n:++sequence,path,ms:times.map(Math.round),status})
-    }).catch(() => {});
-  }
-  function visibility() { record(document.hidden ? 'hidden' : 'visible'); }
-  document.addEventListener('visibilitychange', visibility);
-  window.addEventListener('pagehide', () => record('left'));
-  window.addEventListener('pageshow', e => { if (e.persisted) visibility(); });
-  setInterval(() => { if (!document.hidden) record('visible'); }, 15000);
-  visibility();
-
-  function show(i) {
-    if (cur === 0) film.pause();
-    scenes[cur].classList.remove('active');
-    record(document.hidden ? 'hidden' : 'visible', i);
-    cur = i;
-    scenes[cur].classList.add('active');
-    document.body.classList.toggle('home', cur === 0);
-    if (cur === 0) dust.start(); else dust.stop();
-    if (cur !== 6) dancer.stop();
-    const pages = scenes.length - 2; // pages I..V
-    bar.classList.toggle('show', cur > 0 && cur <= pages);
-    barFill.style.width = Math.min(cur, pages) / pages * 100 + '%';
-    window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
-    const h = $('h1, h2, p', scenes[cur]); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
-    if (enter[cur]) enter[cur]();
-  }
-  $$('[data-next]').forEach(b => b.addEventListener('click', () => { if (!b.disabled) show(cur + 1); }));
-  $$('[data-back]').forEach(b => b.addEventListener('click', () => show(cur - 1)));
-  enter[0]();
-
-  // ---- 0: the letter asks first ----
-
-  // ---- "Yes": badminton serve, then page I ----
-  let serving = false;
-  function serve() {
-    if (serving) return;
-    serving = true;
-    film.pause();
-    const yes = $('#yes').getBoundingClientRect();
-    const ov = $('#serve'), sx = $('#sx'), sy = $('#sy'), sh = $('#shuttle'), rk = $('#racket');
-    ov.hidden = false;
-    const W = innerWidth, H = innerHeight;
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches || !rk.animate;
-    const compact = still || W <= 600 || H <= 500 || matchMedia('(pointer: coarse)').matches;
-    ov.classList.toggle('compact', compact);
-    ov.classList.toggle('still', still);
-    const x0 = compact ? W * .48 : yes.left + yes.width / 2;
-    const y0 = compact ? Math.min(H * .62, H - 118) : yes.top + yes.height / 2;
-    sx.style.left = x0 + 'px'; sy.style.top = y0 + 'px';
-    // racket swings from just below-left of the button
-    rk.style.left = (x0 - 70) + 'px'; rk.style.top = (y0 - 40) + 'px';
-    if (still) {
-      setTimeout(() => { ov.hidden = true; serving = false; show(1); }, 1100);
-      return;
-    }
-    const windup = compact ? 'rotate(-45deg)' : 'rotate(-75deg)';
-    rk.animate([
-      { opacity: 0, transform: windup },
-      { opacity: 1, transform: windup, offset: .15 },
-      { opacity: 1, transform: 'rotate(35deg)', offset: .45, easing: 'ease-out' },
-      { opacity: 0, transform: 'rotate(45deg)' }
-    ], { duration: compact ? 950 : 650, fill: 'forwards' });
-    const dur = compact ? 1800 : 1500, delay = compact ? 380 : 260;
-    const dx = (W + (compact ? 34 : 120)) - x0;
-    const peak = Math.max(40, H * (compact ? .23 : .1)) - y0;
-    const end = H * (compact ? .53 : .32) - y0;
-    sx.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${dx}px)` }], { duration: dur, delay, easing: 'cubic-bezier(.3,.1,.7,1)', fill: 'forwards' });
-    sy.animate([
-      { transform: 'translateY(0)', easing: 'cubic-bezier(.15,.7,.4,1)' },
-      { transform: `translateY(${peak}px)`, offset: .5, easing: 'cubic-bezier(.6,0,.85,.4)' },
-      { transform: `translateY(${end}px)` }
-    ], { duration: dur, delay, fill: 'forwards' });
-    sh.animate([
-      { transform: 'rotate(-58deg)' }, { transform: 'rotate(-8deg)', offset: .5 }, { transform: 'rotate(34deg)' }
-    ], { duration: dur, delay, fill: 'both' });
-    // gold trail
-    let trailing = true;
-    setTimeout(() => {
-      (function drop() {
-        if (!trailing) return;
-        const r = sh.getBoundingClientRect();
-        const t = document.createElement('span'); t.className = 'trail';
-        t.style.left = (r.left + r.width * .25) + 'px'; t.style.top = (r.top + r.height / 2) + 'px';
-        document.body.appendChild(t); setTimeout(() => t.remove(), 900);
-        setTimeout(drop, 28);
-      })();
-    }, delay + 60);
-    if (compact) ov.animate([{opacity:0},{opacity:1,offset:.1},{opacity:1,offset:.88},{opacity:0}], {duration:delay + dur - 100});
-    const fadeOut = $('#s0').animate([{ opacity: 1, filter: 'blur(0px)', transform: 'scale(1)' }, { opacity: 0, filter: 'blur(6px)', transform: 'scale(.98)' }], { duration: 900, delay: delay + 250, easing: 'ease', fill: 'forwards' });
-    setTimeout(() => { trailing = false; }, delay + dur - 100);
-    setTimeout(() => {
-      show(1);
-      fadeOut.cancel();
-      ov.hidden = true;
-      [sx, sy, sh, rk].forEach(el => el.getAnimations().forEach(a => a.cancel()));
-      serving = false;
-    }, delay + dur - (compact ? 100 : 250));
-  }
-  $('#yes').addEventListener('click', serve);
-  $('#notyet').addEventListener('click', e => {
-    film.pause();
-    e.currentTarget.style.display = 'none';
-    $('#yes').textContent = 'I’m ready now';
-    $('#later').classList.add('on');
-  });
-
-  // ---- I: lay down the king ----
-  const king = $('#king');
-  king.addEventListener('click', () => {
-    if (king.classList.contains('down')) return;
-    king.classList.add('down'); king.disabled = true;
-    $('#tapcue').classList.add('gone');
-    later(() => { const h = $('#kingHint'); h.textContent = LETTER.kingDone; h.classList.add('gold'); }, 1500);
-    const end = stagger(p1, 2000, 900);
-    later(() => unlock(1), end + 400);
-  });
-
-  // ---- III: chess memories ----
-  const board = $('#board');
-  for (let r = 7; r >= 0; r--) for (let f = 0; f < 8; f++) {
-    const sq = document.createElement('div'); sq.className = 'sq ' + ((r + f) % 2 ? 'l' : 'd'); board.appendChild(sq);
-  }
-  const place = (el, f, r) => { el.style.left = f * 12.5 + '%'; el.style.top = (7 - r) * 12.5 + '%'; };
-  const hers = document.createElement('span'); hers.className = 'pc hers'; hers.textContent = '\u265B\uFE0E';
-  const mine = document.createElement('span'); mine.className = 'pc mine'; mine.textContent = '\u265A\uFE0E';
-  const target = document.createElement('span'); target.className = 'target';
-  board.append(hers, mine, target);
-  place(hers, 3, 7); place(mine, 4, 0);
-  // [piece, file, rank]: the two pieces slowly come to stand side by side
-  const moves = [[mine, 4, 2], [hers, 3, 5], [mine, 4, 3], [hers, 3, 4], [mine, 4, 4]];
-  let mv = 0, para = null, busy = false;
-  place(target, moves[0][1], moves[0][2]);
-  const memBox = $('#p3');
-  function nextMove() {
-    if (busy || mv >= moves.length) return;
-    busy = true;
-    const [pc, f, r] = moves[mv];
-    place(pc, f, r); target.style.opacity = 0;
-    const m = LETTER.page3Moves[mv];
-    if (!m.join || !para) { para = document.createElement('p'); memBox.appendChild(para); }
-    const span = document.createElement('span'); span.textContent = m.text; para.appendChild(span);
-    later(() => span.classList.add('on'), 700);
-    mv++;
-    later(() => {
-      busy = false;
-      if (mv < moves.length) {
-        place(target, moves[mv][1], moves[mv][2]); target.style.opacity = 1;
-        $('#boardHint').textContent = 'Move ' + (mv + 1) + ' of ' + moves.length;
-      } else {
-        board.classList.add('done'); board.setAttribute('aria-disabled', 'true');
-        $('#boardHint').textContent = 'Side by side'; $('#boardHint').classList.add('gold');
-        later(() => $('#little').classList.add('on'), 600);
-        later(() => unlock(3), 1200);
-      }
-    }, 1400);
-  }
-  board.addEventListener('click', nextMove);
-  board.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); nextMove(); } });
-
-  // ---- IV: 6:30 sunrise + Muay Thai ----
-  const dawn = $('#dawn'), clock = $('#clock');
-  function sunrise() {
-    let m = 27;
-    const tick = setInterval(() => {
-      m++; clock.innerHTML = '6:' + m + '<small>AM</small>';
-      if (m === 30) {
-        clearInterval(tick); clock.classList.add('ring'); dawn.classList.add('up');
-        later(() => $('#p4after').classList.add('on'), 2600);
-        later(() => unlock(4), 4000);
-      }
-    }, T(800) || 1);
-  }
-  const strikes = ['jab', 'cross', 'teep', 'knee', 'elbow', 'roundhouse'];
-  let n = 0;
-  $('#bag').addEventListener('click', () => {
-    $('#bag').animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-13deg)' }, { transform: 'rotate(8deg)' }, { transform: 'rotate(-4deg)' }, { transform: 'rotate(1.5deg)' }, { transform: 'rotate(0)' }], { duration: 1500, easing: 'ease-out' });
-    const s = document.createElement('span'); s.className = 'strike'; s.textContent = strikes[n++ % strikes.length];
-    dawn.appendChild(s); setTimeout(() => s.remove(), 1000);
-  });
-
-
-  // ---- Closing: K-pop dance ----
-  const dancer = (function () {
-    const el = id => document.getElementById(id);
-    const J = { body: el('dBody'), torso: el('dTorso'), head: el('dHead'), hair: el('dHair'),
-      aL: el('dArmL'), fL: el('dForeL'), aR: el('dArmR'), fR: el('dForeR'),
-      lL: el('dLegL'), sL: el('dShinL'), lR: el('dLegR'), sR: el('dShinR') };
-    // pose = [x, y, torso, head, armL, foreL, armR, foreR, legL, shinL, legR, shinR, hair]
-    const P = {
-      stand:  [ 0,  0,  0,  0,  12,  8, -12, -8,   4,   0,  -4,   0,  0],
-      ready:  [ 0,  3,  0,  6,  20, 70, -20,-70,   6,  -6,  -6,   6,  6],
-      vUp:    [ 0, -6,  0, -6, 150, 10,-150,-10,  10,   0, -10,   0, 22],
-      popL:   [-8,  2, -9,  8,  40, 70,-168,  0,  22, -12,  -2,   0,-18],
-      popR:   [ 8,  2,  9, -8, 168,  0, -40,-70,   2,   0, -22,  12, 18],
-      cross:  [ 0,  4,  4,  0,  62,112, -62,-112,  4, -20, -14,  30, 10],
-      wave:   [ 8,  0,  8, -6,  24, 20,-100,-70,   2,   0, -22,  -6,-22],
-      groove: [ 0, 10,  0,  8,  70,-80, -70, 80,  30, -52, -30,  52, 16],
-      point:  [ 4, -2,  6, -4,  30, 30, -92,  0,   6,   0, -18,   0,-12],
-      spinA:  [ 0, -2, -4,  0, 100,-40,-100, 40,  12, -20, -12,  20, 30],
-      end:    [-4, -2, -6,  4,  44,-112,-165,-12, 16,  -6,  -6,   0, 26]
-    };
-    const routine = ['vUp','popL','popR','cross','wave','groove','point','vUp',
-                     'popR','popL','groove','spinA','cross','wave','groove','end'];
-    let cur = P.stand.slice(), tgt = P.stand.slice(), raf = null, timers = [];
-    function apply() {
-      const [x, y, t, h, aL, fL, aR, fR, lL, sL, lR, sR, hr] = cur;
-      J.body.setAttribute('transform', `translate(${x} ${y})`);
-      J.torso.setAttribute('transform', `rotate(${t} 100 140)`);
-      J.head.setAttribute('transform', `rotate(${h} 100 82)`);
-      J.hair.setAttribute('transform', `rotate(${hr} 108 62)`);
-      J.aL.setAttribute('transform', `rotate(${aL} 90 92)`);  J.fL.setAttribute('transform', `rotate(${fL} 90 118)`);
-      J.aR.setAttribute('transform', `rotate(${aR} 110 92)`); J.fR.setAttribute('transform', `rotate(${fR} 110 118)`);
-      J.lL.setAttribute('transform', `rotate(${lL} 94 140)`);  J.sL.setAttribute('transform', `rotate(${sL} 94 174)`);
-      J.lR.setAttribute('transform', `rotate(${lR} 106 140)`); J.sR.setAttribute('transform', `rotate(${sR} 106 174)`);
-    }
-    function loop() {
-      for (let i = 0; i < cur.length; i++) cur[i] += (tgt[i] - cur[i]) * (i === 12 ? .12 : .3);
-      apply(); raf = requestAnimationFrame(loop);
-    }
-    const stage = el('stage'), count = el('count');
-    function sparkle() {
-      for (let k = 0; k < 7; k++) {
-        const st = document.createElement('span'); st.className = 'star';
-        st.style.left = (35 + Math.random() * 30) + '%'; st.style.top = (20 + Math.random() * 30) + '%';
-        st.style.setProperty('--dx', (Math.random() * 140 - 70) + 'px'); st.style.setProperty('--dy', (Math.random() * -90 - 10) + 'px');
-        stage.appendChild(st); setTimeout(() => st.remove(), 1000);
-      }
-    }
-    function say(t) { count.textContent = t; count.classList.remove('pop'); void count.offsetWidth; count.classList.add('pop'); }
-    function stop() { timers.forEach(clearTimeout); timers = []; if (raf) cancelAnimationFrame(raf); raf = null; }
-    function play() {
-      stop();
-      cur = P.stand.slice(); tgt = P.ready.slice(); apply();
-      if (reduced) { cur = P.end.slice(); apply(); return; }
-      loop();
-      const beat = 440;
-      ['5', '6', '7', '8'].forEach((c, i) => timers.push(setTimeout(() => say(c), 500 + i * beat)));
-      const start = 500 + 4 * beat;
-      routine.forEach((name, i) => timers.push(setTimeout(() => {
-        tgt = P[name].slice();
-        if (name !== 'end') tgt[1] += 3; // little bounce on every beat
-        if (i === 7 || i === routine.length - 1) sparkle();
-      }, start + i * beat)));
-      timers.push(setTimeout(() => { cancelAnimationFrame(raf); raf = null; cur = P.end.slice(); apply(); }, start + routine.length * beat + 900));
-    }
-    apply();
-    return { play, stop };
-  })();
-  $('#encore').addEventListener('click', () => dancer.play());
-
-  // ---- final ----
-  $('#again').addEventListener('click', () => show(0));
-})();
-</script>
+<script type="application/json" id="config">{"url":"https://dfojomocbbpidebwdbde.supabase.co/rest/v1/rpc/open_message","apikey":"sb_publishable_tqmUSuNrEx3i5sGEU_qQYQ_7JTumjjT","message":"message-29d0c173b59a3e07.bin","film":"film-c924735b6e72693b.bin"}</script>
+<script src="gate-a806f31a0f97f82b.js"></script>
 </body>
 </html>
