@@ -155,6 +155,68 @@
 
   .final .monogram { margin-bottom: 30px; }
 
+  /* ================= Opening screen ================= */
+  .aurora, #dust { position: fixed; inset: 0; pointer-events: none; transition: opacity 1.6s ease; opacity: 0; }
+  body.home .aurora, body.home #dust { opacity: 1; }
+  .aurora { z-index: 0; overflow: hidden; }
+  .aurora i { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .75; animation: drift 22s ease-in-out infinite alternate; }
+  .aurora i:nth-child(1) { width: 60vmax; height: 60vmax; left: -18vmax; top: -22vmax; background: radial-gradient(circle, #f4c9c3, transparent 65%); }
+  .aurora i:nth-child(2) { width: 55vmax; height: 55vmax; right: -20vmax; top: 10vh; background: radial-gradient(circle, #f3ddb2, transparent 65%); animation-duration: 26s; animation-delay: -8s; }
+  .aurora i:nth-child(3) { width: 50vmax; height: 50vmax; left: 10vw; bottom: -30vmax; background: radial-gradient(circle, #e8d5ec, transparent 65%); animation-duration: 30s; animation-delay: -15s; }
+  @keyframes drift { 0% { transform: translate(0,0) scale(1); } 50% { transform: translate(6vw, 4vh) scale(1.12); } 100% { transform: translate(-4vw, 7vh) scale(.95); } }
+  #dust { z-index: 1; width: 100%; height: 100%; }
+  main { position: relative; z-index: 2; }
+
+  .seal { position: relative; width: 210px; height: 210px; margin: 0 auto 26px; display: grid; place-items: center; }
+  .seal .monogram { margin: 0; }
+  .seal::before { content: ""; position: absolute; inset: 34px; border-radius: 50%; background: radial-gradient(circle, rgba(255,250,242,.95), rgba(255,250,242,0) 70%); box-shadow: 0 30px 60px -30px rgba(176,120,90,.45); }
+  .ringtext { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; opacity: 0; animation: appear 2s 1.8s var(--ease) forwards, spin 70s linear infinite; }
+  .ringtext text { font-family: var(--sans); font-size: 8.6px; letter-spacing: .32em; text-transform: uppercase; fill: var(--gold); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .monogram span {
+    background: linear-gradient(110deg, #9a7442 35%, #f6e7c2 50%, #9a7442 65%); background-size: 260% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: appear 2s 1.2s var(--ease) forwards, shimmer 7s 3.2s ease-in-out infinite;
+  }
+  @keyframes shimmer { 0% { background-position: 100% 0; } 45%, 100% { background-position: -60% 0; } }
+
+  #s0 h1 .hw { display: inline-block; opacity: 0; transform: translateY(26px); filter: blur(8px); animation: rise 1.5s var(--ease) forwards; }
+  @keyframes rise { to { opacity: 1; transform: none; filter: none; } }
+  #s0 .label, #s0 [data-t="ask"], #s0 .actions { opacity: 0; animation: appear 1.6s var(--ease) forwards; }
+  #s0 .label { animation-delay: .9s; }
+  #s0 [data-t="ask"] { animation-delay: 2.6s; font-style: italic; font-size: 20px; }
+  #s0 .actions { animation-delay: 3.1s; }
+
+  .btn.fill { background: var(--gold); color: #fffaf2; border-color: var(--gold); position: relative; overflow: hidden; box-shadow: 0 14px 30px -16px rgba(150,110,60,.7); }
+  .btn.fill:hover:not(:disabled) { background: #9a7442; color: #fffaf2; }
+  .btn.fill::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.55) 50%, transparent 65%); transform: translateX(-120%); animation: sweep 5s 4s ease-in-out infinite; }
+  body.home main { padding-top: 40px; padding-bottom: 40px; }
+  #s0 h1 { margin-bottom: 24px; }
+  #s0 .rule { margin-bottom: 24px; }
+  #s0 .actions { margin-top: 34px; }
+  @media (max-height: 820px) {
+    .seal { width: 176px; height: 176px; margin-bottom: 18px; }
+    .seal .monogram { transform: scale(.8); }
+    #s0 h1 { font-size: clamp(34px, 7vw, 50px); }
+  }
+
+  /* ---- Flowers: white tulips + pink roses ---- */
+  .bouquet { position: fixed; bottom: -6px; z-index: 1; width: min(30vw, 300px); pointer-events: none; opacity: 0; transition: opacity 1.6s ease; }
+  body.home .bouquet { opacity: 1; }
+  .bouquet.left { left: -10px; }
+  .bouquet.right { right: -10px; transform: scaleX(-1); }
+  .bouquet svg { display: block; width: 100%; height: auto; overflow: visible; transform-origin: 30% 100%; animation: grow 2.4s .3s var(--ease) both, sway 9s 2.7s ease-in-out infinite; }
+  .bouquet.right svg { animation-delay: .6s, 3.4s; animation-duration: 2.4s, 11s; }
+  @keyframes grow { from { transform: translateY(40%) rotate(-4deg); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes sway { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(1.6deg); } }
+  .bouquet .head { transform-box: fill-box; transform-origin: 50% 100%; animation: nod 7s ease-in-out infinite; }
+  .bouquet .head:nth-of-type(2n) { animation-duration: 9s; animation-delay: -3s; }
+  @keyframes nod { 50% { transform: rotate(2.5deg); } }
+  @media (max-width: 600px) { .bouquet { width: 46vw; } }
+  @media (max-height: 700px) and (max-width: 600px) { .bouquet { width: 30vw; } }
+  @keyframes sweep { 0% { transform: translateX(-120%); } 30%, 100% { transform: translateX(120%); } }
+
+
   @media (max-width: 480px) {
     body { font-size: 17.5px; line-height: 1.75; }
     main { padding: 60px 20px 80px; }
@@ -166,7 +228,11 @@
   }
 </style>
 </head>
-<body>
+<body class="home">
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+<canvas id="dust" aria-hidden="true"></canvas>
+<div class="bouquet left" aria-hidden="true"></div>
+<div class="bouquet right" aria-hidden="true"></div>
 
 <!--
   =====================================================================
@@ -236,16 +302,22 @@ const LETTER = {
 <main>
   <!-- 0 · Opening: asks before it opens -->
   <section class="scene center active" id="s0">
-    <div class="monogram" aria-hidden="true">
-      <svg viewBox="0 0 132 132"><circle cx="66" cy="66" r="65"/><circle class="inner" cx="66" cy="66" r="58"/></svg>
-      <span data-initial></span>
+    <div class="seal" aria-hidden="true">
+      <svg class="ringtext" viewBox="0 0 210 210">
+        <defs><path id="circ" d="M105,105 m-92,0 a92,92 0 1,1 184,0 a92,92 0 1,1 -184,0"/></defs>
+        <text><textPath href="#circ" id="ringText" textLength="576" lengthAdjust="spacing"></textPath></text>
+      </svg>
+      <div class="monogram">
+        <svg viewBox="0 0 132 132"><circle cx="66" cy="66" r="65"/><circle class="inner" cx="66" cy="66" r="58"/></svg>
+        <span data-initial></span>
+      </div>
     </div>
     <p class="label">For <span data-t="to"></span></p>
     <h1 data-t="title"></h1>
     <div class="rule" id="openRule"></div>
     <p data-t="ask"></p>
     <div class="actions center">
-      <button class="btn" id="yes">Yes</button>
+      <button class="btn fill" id="yes">Yes</button>
       <button class="btn quiet" id="notyet">Not yet</button>
     </div>
     <p class="soft fade" id="later" data-t="later" style="margin-top:34px"></p>
@@ -368,6 +440,87 @@ const LETTER = {
   const p2 = paras('p2', LETTER.page2);
   const p4 = paras('p4', LETTER.page4);
   const p5 = paras('p5', LETTER.page5);
+
+
+  // ---- flowers (drawn in SVG, no images needed) ----
+  (function () {
+    const rose = (x, y, s, r = 0) => `
+      <g class="head" transform="translate(${x} ${y}) rotate(${r}) scale(${s})">
+        <path d="M-27 4 C-30 -14 -16 -28 0 -27 C17 -28 30 -14 27 4 C24 20 10 27 0 27 C-10 27 -24 20 -27 4Z" fill="#f4c2c7"/>
+        <path d="M-24 6 C-25 -8 -14 -20 -2 -18 C-12 -10 -16 2 -10 14 C-16 14 -22 11 -24 6Z" fill="#eeadb5"/>
+        <path d="M24 6 C25 -8 14 -21 2 -19 C12 -11 15 2 9 14 C16 14 22 11 24 6Z" fill="#eba3ad"/>
+        <path d="M-15 -2 C-16 -14 -4 -20 6 -16 C15 -12 17 -2 12 7 C7 15 -6 16 -12 9 C-15 6 -15 2 -15 -2Z" fill="#e7949f"/>
+        <path d="M-8 -3 C-8 -10 2 -13 7 -8 C11 -3 8 5 2 7 C-4 8 -7 3 -5 -1 C-3 -5 2 -5 3 -2" fill="none" stroke="#c9707f" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M-20 12 C-12 22 12 22 20 12" fill="none" stroke="#e39aa5" stroke-width="1.2"/>
+      </g>`;
+    const tulip = (x, y, s, r = 0) => `
+      <g class="head" transform="translate(${x} ${y}) rotate(${r}) scale(${s})">
+        <path d="M-15 0 C-18 -20 -12 -34 -7 -40 C-4 -28 0 -26 0 -26 C0 -26 4 -28 7 -40 C12 -34 18 -20 15 0 C11 11 -11 11 -15 0Z" fill="#fffefb" stroke="#cbb79f" stroke-width="1.3"/>
+        <path d="M-8 3 C-10 -15 -4 -34 0 -42 C4 -34 10 -15 8 3 C5 8 -5 8 -8 3Z" fill="#f3eadf" stroke="#cbb79f" stroke-width="1.3"/>
+        <path d="M-12 2 C-6 9 6 9 12 2" fill="none" stroke="#f1d3cf" stroke-width="3" opacity=".7"/>
+      </g>`;
+    const stem = d => `<path d="${d}" fill="none" stroke="#9fb08f" stroke-width="2.4" stroke-linecap="round"/>`;
+    const leaf = (d, c = '#adbd9c') => `<path d="${d}" fill="${c}"/>`;
+    const dots = [[150,150],[160,138],[171,150],[143,168],[176,170],[122,112],[132,100]]
+      .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.2" fill="#d8bd8c"/>`).join('');
+    const svg = `
+      <svg viewBox="0 0 240 340" xmlns="http://www.w3.org/2000/svg">
+        ${stem('M40 340 C46 260 60 170 72 92')}
+        ${stem('M60 340 C80 280 104 230 126 196')}
+        ${stem('M22 340 C24 290 26 250 34 196')}
+        ${stem('M80 340 C120 300 160 280 196 262')}
+        ${stem('M70 340 C100 280 140 200 160 150')}
+        ${leaf('M44 300 C20 270 10 236 14 206 C34 232 44 262 46 300Z', '#a6b796')}
+        ${leaf('M52 270 C78 246 96 210 98 182 C74 206 58 236 52 270Z')}
+        ${leaf('M66 330 C110 318 140 300 162 278 C126 288 94 304 66 330Z', '#97aa88')}
+        ${leaf('M30 318 C10 300 2 280 4 262 C18 278 28 296 30 318Z', '#b4c3a4')}
+        ${dots}
+        ${tulip(72, 92, 1.05, 6)}
+        ${tulip(34, 196, .9, -8)}
+        ${tulip(160, 150, .8, 14)}
+        ${rose(126, 196, 1.05, -6)}
+        ${rose(196, 262, .82, 10)}
+        ${rose(96, 268, .7, -14)}
+      </svg>`;
+    $$('.bouquet').forEach(b => b.innerHTML = svg);
+  })();
+
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  scrollTo(0, 0);
+  addEventListener('load', () => scrollTo(0, 0));
+  // ---- opening: ring text, title words, gold dust ----
+  $('#ringText').textContent = (LETTER.title + '  ·  For ' + LETTER.to + '  ·  ').repeat(1);
+  (function () {
+    const h = $('#s0 h1'); const words = h.textContent.split(' ');
+    h.textContent = '';
+    words.forEach((w, i) => { const s = document.createElement('span'); s.className = 'hw'; s.textContent = w; s.style.animationDelay = (1.1 + i * .14) + 's'; h.appendChild(s); if (i < words.length - 1) h.appendChild(document.createTextNode(' ')); });
+  })();
+  const dust = (function () {
+    const c = $('#dust'), ctx = c.getContext('2d');
+    let W, H, dpr, parts = [], raf = null;
+    function size() { dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; c.width = W * dpr; c.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    function make(y) { return { x: Math.random() * W, y: y ?? Math.random() * H, r: .5 + Math.random() * 1.7, v: .12 + Math.random() * .35, sway: Math.random() * Math.PI * 2, tw: Math.random() * Math.PI * 2 }; }
+    function init() { size(); const n = Math.round(Math.min(90, W * H / 14000)); parts = Array.from({ length: n }, () => make()); }
+    function frame() {
+      ctx.clearRect(0, 0, W, H);
+      for (const p of parts) {
+        p.y -= p.v; p.sway += .01; p.tw += .03; p.x += Math.sin(p.sway) * .25;
+        if (p.y < -10) Object.assign(p, make(H + 10));
+        const a = .25 + .45 * (Math.sin(p.tw) * .5 + .5);
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(190,150,85,${a})`; ctx.shadowColor = 'rgba(230,190,120,.8)'; ctx.shadowBlur = 6; ctx.fill();
+      }
+      raf = requestAnimationFrame(frame);
+    }
+    addEventListener('resize', size);
+    init();
+    return {
+      start() { if (!raf && !reduced) frame(); },
+      stop() { if (raf) cancelAnimationFrame(raf); raf = null; }
+    };
+  })();
+  dust.start();
+
   function stagger(els, start, step) { els.forEach((e, i) => later(() => e.classList.add('on'), start + i * step)); return start + els.length * step; }
 
   // ---- scenes / locks ----
@@ -407,6 +560,8 @@ const LETTER = {
     scenes[cur].classList.remove('active');
     cur = i;
     scenes[cur].classList.add('active');
+    document.body.classList.toggle('home', cur === 0);
+    if (cur === 0) dust.start(); else dust.stop();
     const pages = scenes.length - 2; // pages I..V
     bar.classList.toggle('show', cur > 0 && cur <= pages);
     barFill.style.width = Math.min(cur, pages) / pages * 100 + '%';
