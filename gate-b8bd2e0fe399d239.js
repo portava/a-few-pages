@@ -40,7 +40,7 @@
     addEventListener('pagehide', () => URL.revokeObjectURL(link), {once:true});
     return link;
   }
-  function read(bundle, lang, clip) {
+  function read(bundle, lang, clip, visit) {
     const {letter,ui} = bundle[lang];
     const template = document.createElement('template');
     template.innerHTML = bundle.markup;
@@ -60,7 +60,7 @@
     document.body.className = 'home';
     document.body.replaceChildren(body);
     const js = document.createElement('script');
-    js.message = {letter,ui,clip};
+    js.message = {letter,ui,clip,visit};
     js.src = asURL(bundle.script, 'text/javascript');
     js.onload = () => {
       URL.revokeObjectURL(js.src);
@@ -96,6 +96,7 @@
         return;
       }
       if (data.status !== 'ok') throw Error('Unavailable');
+      const visit = data.visit || crypto.randomUUID();
       const key = await crypto.subtle.importKey('raw', decode(data.key), 'AES-GCM', false, ['decrypt']);
       const bundle = parse(await unseal(key, 'message'));
       // The letter still opens on slow networks. The film uses the original seal as a fallback.
@@ -105,7 +106,7 @@
       choice.hidden = false;
       choice.querySelector('h2').focus({preventScroll:true});
       choice.querySelectorAll('button').forEach(button =>
-        button.addEventListener('click', () => read(bundle,button.dataset.lang,clip), {once:true}));
+        button.addEventListener('click', () => read(bundle,button.dataset.lang,clip,visit), {once:true}));
     } catch {
       error.textContent = 'Couldn’t open the message. Check your connection and try again.';
     } finally {
