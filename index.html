@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#faf5ef">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>For Su</title>
+<style>
+  :root {
+    --bg: #faf5ef;
+    --ivory: #2b2321;
+    --text: rgba(43,35,33,.84);
+    --muted: #9a8a80;
+    --gold: #b08a4f;
+    --gold-hi: #9a7442;
+    --hair: rgba(176,138,79,.3);
+    --display: "Didot", "Bodoni 72", "Bodoni MT", "Playfair Display", Georgia, serif;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --sans: "Avenir Next", "Helvetica Neue", ui-sans-serif, -apple-system, sans-serif;
+    --ease: cubic-bezier(.22,.61,.36,1);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: radial-gradient(ellipse 120% 70% at 50% -10%, #f7e3de 0%, var(--bg) 62%) fixed, var(--bg);
+    color: var(--text);
+    font-family: var(--serif);
+    font-size: 19px;
+    line-height: 1.8;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  /* film grain */
+  .grain { position: fixed; inset: -50%; pointer-events: none; z-index: 50; opacity: .045;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+  main { min-height: 100vh; display: grid; place-items: center; padding: 72px 24px 96px; }
+  .scene { width: 100%; max-width: 580px; display: none; }
+  .scene.active { display: block; animation: enter 1.4s var(--ease) both; }
+  @keyframes enter { from { opacity: 0; transform: translateY(18px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+  .center { text-align: center; }
+
+  /* type */
+  .label { font-family: var(--sans); font-size: 11px; letter-spacing: .34em; text-transform: uppercase; color: var(--gold); margin: 0 0 22px; }
+  .numeral { font-family: var(--display); font-size: 15px; letter-spacing: .3em; color: var(--gold); margin: 0 0 14px; display: flex; align-items: center; gap: 14px; }
+  .numeral::after { content: ""; height: 1px; width: 48px; background: var(--hair); }
+  h1, h2 { font-family: var(--display); font-weight: 400; color: var(--ivory); letter-spacing: .005em; line-height: 1.15; margin: 0 0 30px; }
+  h1 { font-size: clamp(38px, 8vw, 58px); }
+  h2 { font-size: clamp(30px, 6vw, 42px); }
+  p { margin: 0 0 22px; }
+  .hint { font-family: var(--sans); font-size: 11px; letter-spacing: .26em; text-transform: uppercase; color: var(--muted); text-align: center; margin: 18px 0 0; transition: color .8s; }
+  .hint.gold { color: var(--gold); }
+  .soft { color: var(--muted); }
+  .fade { opacity: 0; transform: translateY(10px); transition: opacity 1.4s var(--ease), transform 1.4s var(--ease); }
+  .fade.on { opacity: 1; transform: none; }
+  .rule { width: 0; height: 1px; background: var(--gold); margin: 0 auto 30px; transition: width 1.6s var(--ease); }
+  .rule.on { width: 64px; }
+
+  /* buttons */
+  .actions { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 52px; }
+  .center .actions, .actions.center { justify-content: center; }
+  button { font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .btn { font-family: var(--sans); font-size: 11px; letter-spacing: .3em; text-transform: uppercase; padding: 17px 34px; background: transparent; color: var(--gold); border: 1px solid var(--gold); border-radius: 0; transition: background .5s, color .5s, opacity .8s, border-color .5s; }
+  .btn:hover:not(:disabled) { background: var(--gold); color: var(--bg); }
+  .btn:disabled { opacity: .18; cursor: default; }
+  .btn.quiet { border-color: var(--hair); color: var(--muted); }
+  .btn.quiet:hover { background: transparent; color: var(--ivory); border-color: var(--muted); }
+  .back { background: none; border: 0; padding: 8px 0; font-family: var(--sans); font-size: 11px; letter-spacing: .3em; text-transform: uppercase; color: var(--muted); transition: color .4s; }
+  .back:hover { color: var(--ivory); }
+  button:focus-visible, .board:focus-visible { outline: 1px solid var(--gold); outline-offset: 6px; }
+
+  /* progress */
+  .bar { position: fixed; top: 0; left: 0; right: 0; height: 2px; background: rgba(176,138,79,.12); z-index: 20; opacity: 0; transition: opacity 1s; }
+  .bar.show { opacity: 1; }
+  .bar span { display: block; height: 100%; width: 0; background: var(--gold); transition: width 1.4s var(--ease); }
+
+  /* monogram */
+  .monogram { position: relative; width: 132px; height: 132px; margin: 0 auto 38px; display: grid; place-items: center; }
+  .monogram svg { position: absolute; inset: 0; overflow: visible; }
+  .monogram circle { fill: none; stroke: var(--gold); stroke-width: .8; stroke-dasharray: 415; stroke-dashoffset: 415; animation: draw 2.6s .3s var(--ease) forwards; }
+  .monogram circle.inner { stroke-opacity: .4; animation-delay: .8s; }
+  .monogram span { font-family: var(--display); font-size: 60px; color: var(--gold); line-height: 1; opacity: 0; animation: appear 2s 1.2s var(--ease) forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @keyframes appear { to { opacity: 1; } }
+  #later { font-style: italic; }
+
+  /* ---------- Page I: the king ---------- */
+  .plinth { position: relative; height: 190px; margin: 8px auto 0; width: 220px; }
+  .plinth::after { content: ""; position: absolute; left: 0; right: 0; bottom: 18px; height: 1px; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
+  .king { position: absolute; left: 50%; bottom: 19px; width: 72px; margin-left: -36px; padding: 0; background: none; border: 0;
+    transform-origin: 82% 100%; transition: transform 1.9s cubic-bezier(.55,0,.3,1.15); }
+  .king svg { display: block; width: 72px; height: auto; filter: drop-shadow(0 12px 18px rgba(120,90,50,.22)); }
+  .king:not(.down) { animation: breathe 3.2s ease-in-out infinite; }
+  .king.down { transform: rotate(90deg) translate(-4px, -2px); }
+  @keyframes breathe { 50% { filter: brightness(1.18); } }
+
+  /* ---------- Page II: featured line ---------- */
+  .feature { font-family: var(--display); font-size: clamp(24px, 5vw, 32px); line-height: 1.4; color: var(--gold-hi); margin: 44px 0 0; position: relative; padding-top: 30px; }
+  .feature::before { content: ""; position: absolute; top: 0; left: 0; height: 1px; width: 0; background: var(--gold); transition: width 2s .6s var(--ease); }
+  .feature.on::before { width: 64px; }
+
+  /* ---------- Page III: chess memories ---------- */
+  .frame { width: min(328px, 86vw); margin: 4px auto 10px; padding: 10px; border: 1px solid var(--hair); background: #fffdf9; box-shadow: 0 24px 40px -30px rgba(120,80,60,.45); }
+  .board { position: relative; width: 100%; aspect-ratio: 1; display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr); cursor: pointer; }
+  .board.done { cursor: default; }
+  .sq.l { background: #fbf6ef; } .sq.d { background: #ead8cb; }
+  .pc { position: absolute; width: 12.5%; height: 12.5%; display: grid; place-items: center; font-size: clamp(24px, 7.4vw, 33px); line-height: 1;
+    font-family: "Apple Symbols", "Segoe UI Symbol", "DejaVu Sans", serif; transition: left 1.3s var(--ease), top 1.3s var(--ease); pointer-events: none; }
+  .pc.hers { color: var(--gold); text-shadow: 0 2px 6px rgba(176,138,79,.35); }
+  .pc.mine { color: #4a3b36; text-shadow: 0 2px 6px rgba(43,35,33,.18); }
+  .target { position: absolute; width: 12.5%; height: 12.5%; pointer-events: none; transition: left .6s, top .6s, opacity .6s; }
+  .target::after { content: ""; position: absolute; inset: 22%; border: 1px solid var(--gold); border-radius: 50%; animation: ping 2s ease-out infinite; }
+  @keyframes ping { 0% { transform: scale(.6); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
+  .memory span { opacity: 0; transition: opacity 1.6s var(--ease); }
+  .memory span.on { opacity: 1; }
+  .little { display: flex; justify-content: space-between; gap: 8px; margin-top: 46px; padding-top: 30px; border-top: 1px solid var(--hair); }
+  .little figure { margin: 0; flex: 1; text-align: center; }
+  .little svg { width: 30px; height: 30px; fill: none; stroke: var(--gold); stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; }
+  .little figcaption { font-family: var(--sans); font-size: 9.5px; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); margin-top: 8px; }
+
+  /* ---------- Page IV: date + dawn ---------- */
+  .date { display: flex; align-items: center; gap: 18px; margin: 0 0 34px; }
+  .date::before, .date::after { content: ""; flex: 1; height: 1px; background: var(--hair); }
+  .date span { font-family: var(--display); font-style: italic; font-size: 22px; color: var(--gold-hi); letter-spacing: .04em; }
+  .dawn { position: relative; height: 220px; margin: 40px 0 34px; overflow: hidden; border: 1px solid var(--hair); background: linear-gradient(#5a5170, #8f7f9c 70%, #a796a8); }
+  .dawn .day { position: absolute; inset: 0; opacity: 0; transition: opacity 4s ease; background: linear-gradient(#f6dcd5 0%, #f8d9c4 45%, #f6cf9e 78%, #fbe6c8 100%); }
+  .dawn .sun { position: absolute; left: 30%; top: 100%; width: 66px; height: 66px; margin-left: -33px; border-radius: 50%;
+    background: radial-gradient(circle, #fff3d6, #f3cd8a 60%, rgba(243,205,138,0) 72%); box-shadow: 0 0 80px 30px rgba(240,200,130,.35); transition: top 4s cubic-bezier(.2,.6,.3,1); }
+  .dawn .horizon { position: absolute; left: 0; right: 0; top: 74%; height: 1px; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
+  .dawn .sea { position: absolute; left: 0; right: 0; top: 74%; bottom: 0; background: linear-gradient(rgba(70,55,80,.18), rgba(70,55,80,.4)); }
+  .dawn.up .day { opacity: 1; }
+  .dawn.up .sun { top: 50%; }
+  .clock { position: absolute; top: 16px; left: 20px; z-index: 2; font-family: var(--display); font-size: 32px; color: #fff6ea; letter-spacing: .02em; transition: color 3s; }
+  .dawn.up .clock { color: #7a5634; }
+  .clock small { font-family: var(--sans); font-size: 10px; letter-spacing: .3em; margin-left: 6px; }
+  .clock.ring { animation: ring 1s ease; }
+  @keyframes ring { 15%,45% { transform: translateX(-2px); } 30%,60% { transform: translateX(2px); } 75% { transform: none; } }
+  .bag { position: absolute; top: 0; right: 52px; z-index: 2; padding: 0; background: none; border: 0; display: flex; flex-direction: column; align-items: center; transform-origin: 50% 0; }
+  .bag .chain { width: 1px; height: 34px; background: var(--gold); }
+  .bag .body { width: 36px; height: 104px; border-radius: 3px; position: relative;
+    background: linear-gradient(90deg, #8a4a4a, #c4847f 42%, #d7a09a 52%, #93514f); box-shadow: 0 16px 26px -12px rgba(90,40,40,.55); }
+  .bag .body::before, .bag .body::after { content: ""; position: absolute; left: 0; right: 0; height: 1px; background: var(--gold); opacity: .8; }
+  .bag .body::before { top: 14px; } .bag .body::after { bottom: 14px; }
+  .baglabel { position: absolute; right: 16px; bottom: 12px; z-index: 2; font-family: var(--sans); font-size: 9.5px; letter-spacing: .28em; text-transform: uppercase; color: rgba(255,255,255,.9); text-shadow: 0 1px 4px rgba(60,40,50,.35); }
+  .strike { position: absolute; right: 100px; top: 70px; z-index: 3; font-family: var(--sans); font-size: 10px; letter-spacing: .34em; text-transform: uppercase; color: var(--gold-hi); pointer-events: none; animation: strike 1s var(--ease) forwards; }
+  @keyframes strike { from { opacity: 1; transform: translateX(10px); } to { opacity: 0; transform: translateX(-16px); } }
+
+  /* ---------- Page V: smile ---------- */
+  .smile { display: block; width: 150px; margin: 0 auto 34px; overflow: visible; }
+  .smile path { fill: none; stroke: var(--gold); stroke-width: 1.4; stroke-linecap: round; stroke-dasharray: 200; stroke-dashoffset: 200; }
+  .smile.go path { animation: draw 1.4s var(--ease) forwards; }
+  .smile.go .mouth { animation-delay: .7s; animation-duration: 2.2s; }
+  .signature { font-family: var(--display); font-style: italic; font-size: 26px; color: var(--gold-hi); text-align: right; margin-top: 34px; }
+
+  .final .monogram { margin-bottom: 30px; }
+
+  @media (max-width: 480px) {
+    body { font-size: 17.5px; line-height: 1.75; }
+    main { padding: 60px 20px 80px; }
+    .bag { right: 36px; }
+    .little figcaption { font-size: 8.5px; letter-spacing: .14em; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
+  }
+</style>
+</head>
+<body>
+
+<!--
+  =====================================================================
+  ALL OF THE WORDS ARE IN THE LETTER OBJECT BELOW. Edit them freely.
+  =====================================================================
+-->
+<script>
+const LETTER = {
+  to:    "Su",
+  from:  "Draie",
+  title: "A few things I should have said",
+
+  // Opening: the letter asks before it opens.
+  ask:   "May I tell you a few things?",
+  later: "Of course. Take all the time you need. This will be here whenever you’re ready.",
+
+  // Page I — tap the gold king to lay it down; then the words appear.
+  kingHint: "In chess, when you know you were wrong, you lay down your king.",
+  kingDone: "I was wrong.",
+  page1: [
+    "I’m truly sorry for what happened in Huế. I should have asked before I acted. Having done something before did not mean I could assume you were comfortable with it again.",
+    "You told me how scared you felt when you got back. I wish I could have been there to comfort you. I’m sorry my actions made you feel scared. I should have listened to you, asked first, and respected your boundaries. You deserved to feel safe with me.",
+    "I never meant to break your heart, but my intentions don’t take away the hurt I caused. I’m deeply sorry."
+  ],
+
+  // Page II — nothing to tap. The words come to her on their own.
+  page2Hint: "Nothing to tap here. You shouldn’t have to ask.",
+  page2: [
+    "The other night, you asked why I never valued you. I said I did, and I meant it. But after thinking about it, I understand that caring about you wasn’t enough if my actions didn’t make you feel valued.",
+    "You wanted us to do more together—to share experiences and enjoy each other more. I didn’t give that the attention it deserved. I’m disappointed in myself for overlooking something you were trying to tell me."
+  ],
+  page2Feature: "You deserved care you could feel, without having to keep asking for it.",
+
+  // Page III — each chess move brings back one memory.
+  // "join": true continues the same paragraph instead of starting a new one.
+  page3Moves: [
+    { text: "I miss the friendship we were forming." },
+    { text: " Playing chess, going on dates, talking on the phone all night,", join: true },
+    { text: " and being at your house when you wouldn’t let me fall asleep because we still had more to say.", join: true },
+    { text: "I loved hearing you talk about business and life. You would become so focused and passionate, and I admired that side of you." },
+    { text: "You let me see so many parts of yourself. Being yourself around me made it easier for me to open up too. Those moments meant a lot to me, and they still do." }
+  ],
+
+  // Page IV
+  metDate: "October 6, 2026",
+  page4: [
+    "We met by chance on October 6, 2026. Neither of us was looking for a relationship, but you became someone important to me.",
+    "You brought me peace and helped me express feelings I usually kept hidden. I’m sorry I didn’t give you that same comfort consistently."
+  ],
+  page4After: "Lately, I’ve been back in the gym, training in Muay Thai, and waking up at 6:30. Sometimes I hear your encouragement in the back of my mind. Our conversations helped me return to those habits. Keeping them is my responsibility, but I wanted you to know that your words stayed with me.",
+
+  // Page V
+  page5: [
+    "I’m not asking you to excuse what happened or put your feelings aside. You don’t owe me forgiveness or a reply.",
+    "I appreciate your willingness to be my friend. I’d like to get to know you more fully, beyond my romantic feelings, while respecting whatever boundaries you need.",
+    "I’m not asking us to get back together. I hope we can feel comfortable around each other again. I understand that rebuilding that comfort takes more than a message—it takes listening, patience, and care in how I treat you.",
+    "I’m grateful we met. I should have been more thoughtful with your trust, and I’m sorry."
+  ],
+
+  final: "Thank you for reading."
+};
+</script>
+
+<div class="grain" aria-hidden="true"></div>
+<div class="bar" id="bar" aria-hidden="true"><span></span></div>
+
+<main>
+  <!-- 0 · Opening: asks before it opens -->
+  <section class="scene center active" id="s0">
+    <div class="monogram" aria-hidden="true">
+      <svg viewBox="0 0 132 132"><circle cx="66" cy="66" r="65"/><circle class="inner" cx="66" cy="66" r="58"/></svg>
+      <span data-initial></span>
+    </div>
+    <p class="label">For <span data-t="to"></span></p>
+    <h1 data-t="title"></h1>
+    <div class="rule" id="openRule"></div>
+    <p data-t="ask"></p>
+    <div class="actions center">
+      <button class="btn" id="yes">Yes</button>
+      <button class="btn quiet" id="notyet">Not yet</button>
+    </div>
+    <p class="soft fade" id="later" data-t="later" style="margin-top:34px"></p>
+  </section>
+
+  <!-- I · I'm sorry -->
+  <section class="scene" id="s1">
+    <p class="numeral">I</p>
+    <h2>I’m sorry</h2>
+    <div class="plinth">
+      <button class="king" id="king" aria-label="Lay down my king">
+        <svg viewBox="0 0 60 100" aria-hidden="true">
+          <defs>
+            <linearGradient id="gold" x1="0" x2="1">
+              <stop offset="0" stop-color="#8a6e3e"/><stop offset=".45" stop-color="#ead39f"/><stop offset=".6" stop-color="#c9a96b"/><stop offset="1" stop-color="#6e5530"/>
+            </linearGradient>
+          </defs>
+          <g fill="url(#gold)">
+            <path d="M28.2 2h3.6v6.2H38v3.6h-6.2V18h-3.6v-6.2H22V8.2h6.2z"/>
+            <path d="M17 35c-4-9 4-15 13-11 9-4 17 2 13 11l-2.5 6h-21z"/>
+            <rect x="17" y="41" width="26" height="3.4" rx="1.6"/>
+            <path d="M21.5 44.4c.8 15-2.6 27-7 37.6h31c-4.4-10.6-7.8-22.6-7-37.6z"/>
+            <rect x="11" y="82" width="38" height="5" rx="2"/>
+            <rect x="7" y="87" width="46" height="7" rx="2.5"/>
+          </g>
+        </svg>
+      </button>
+    </div>
+    <p class="hint" id="kingHint"></p>
+    <div id="p1" style="margin-top:40px"></div>
+    <div class="actions"><button class="back" data-back>Back</button><button class="btn" data-next disabled>Continue</button></div>
+  </section>
+
+  <!-- II · I understand your question now -->
+  <section class="scene" id="s2">
+    <p class="numeral">II</p>
+    <h2>I understand your question now</h2>
+    <p class="hint fade" id="p2hint" data-t="page2Hint" style="text-align:left;margin:-8px 0 34px"></p>
+    <div id="p2"></div>
+    <p class="feature fade" id="p2f" data-t="page2Feature"></p>
+    <div class="actions"><button class="back" data-back>Back</button><button class="btn" data-next disabled>Continue</button></div>
+  </section>
+
+  <!-- III · What I remember -->
+  <section class="scene" id="s3">
+    <p class="numeral">III</p>
+    <h2>What I remember</h2>
+    <div class="frame">
+      <div class="board" id="board" role="button" tabindex="0" aria-label="Play the next move"></div>
+    </div>
+    <p class="hint" id="boardHint">Tap the board to play the next move</p>
+    <div class="memory" id="p3" style="margin-top:36px" aria-live="polite"></div>
+    <div class="little fade" id="little" aria-label="Little things">
+      <figure><svg viewBox="0 0 32 32"><path d="M5 9l14 5v4L5 23z"/><path d="M9 10.5v11M13 12v8"/><circle cx="23" cy="16" r="4"/></svg><figcaption>Badminton</figcaption></figure>
+      <figure><svg viewBox="0 0 32 32"><path d="M4 8c4-2 8-2 12 0v17c-4-2-8-2-12 0z"/><path d="M28 8c-4-2-8-2-12 0v17c4-2 8-2 12 0z"/></svg><figcaption>Books</figcaption></figure>
+      <figure><svg viewBox="0 0 32 32"><path d="M16 25c-2.5-2.5-4-6-2.5-12 1 1 2 2.2 2.5 3.5.5-1.3 1.5-2.5 2.5-3.5 1.5 6 0 9.5-2.5 12z"/><path d="M16 25c-4 0-8.5-2.5-11-7 3.5-.5 7 .5 9.5 3M16 25c4 0 8.5-2.5 11-7-3.5-.5-7 .5-9.5 3"/></svg><figcaption>Yoga</figcaption></figure>
+      <figure><svg viewBox="0 0 32 32"><path d="M12 23V9l13-3v14"/><circle cx="9" cy="23" r="3"/><circle cx="22" cy="20" r="3"/></svg><figcaption>K-pop</figcaption></figure>
+      <figure><svg viewBox="0 0 32 32"><path d="M16 4c5 0 6 6 7.5 11 2 6-1.5 13-7.5 13S6.5 21 8.5 15C10 10 11 4 16 4z"/><circle cx="16" cy="19" r="3.6"/></svg><figcaption>Avocado</figcaption></figure>
+    </div>
+    <div class="actions"><button class="back" data-back>Back</button><button class="btn" data-next disabled>Continue</button></div>
+  </section>
+
+  <!-- IV · What stayed with me -->
+  <section class="scene" id="s4">
+    <p class="numeral">IV</p>
+    <h2>What stayed with me</h2>
+    <div class="date fade" id="date"><span data-t="metDate"></span></div>
+    <div id="p4"></div>
+    <div class="dawn" id="dawn">
+      <div class="day"></div><div class="sun"></div><div class="sea"></div><div class="horizon"></div>
+      <div class="clock" id="clock" aria-hidden="true">6:27<small>AM</small></div>
+      <button class="bag" id="bag" aria-label="Strike the heavy bag"><span class="chain"></span><span class="body"></span></button>
+      <span class="baglabel" id="baglabel">Muay Thai</span>
+    </div>
+    <p class="fade" id="p4after" data-t="page4After"></p>
+    <div class="actions"><button class="back" data-back>Back</button><button class="btn" data-next disabled>Continue</button></div>
+  </section>
+
+  <!-- V · What I hope for -->
+  <section class="scene" id="s5">
+    <svg class="smile" id="smile" viewBox="0 0 150 80" aria-hidden="true">
+      <path d="M38 22q9-9 18 0"/><path d="M94 22q9-9 18 0"/><path class="mouth" d="M30 44Q75 86 120 44"/>
+    </svg>
+    <p class="numeral">V</p>
+    <h2>What I hope for</h2>
+    <div id="p5"></div>
+    <p class="signature fade" id="sig">— <span data-t="from"></span></p>
+    <div class="actions"><button class="back" data-back>Back</button><button class="btn" data-next disabled>Close the letter</button></div>
+  </section>
+
+  <!-- Final -->
+  <section class="scene center final" id="s6">
+    <div class="monogram" aria-hidden="true">
+      <svg viewBox="0 0 132 132"><circle cx="66" cy="66" r="65"/><circle class="inner" cx="66" cy="66" r="58"/></svg>
+      <span data-initial></span>
+    </div>
+    <p data-t="final" style="font-family:var(--display);font-size:26px;color:var(--ivory)"></p>
+    <p class="label" style="margin-top:8px">— <span data-t="from"></span></p>
+    <div class="actions center"><button class="back" id="again">Read again</button></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const T = ms => reduced ? 0 : ms;
+  const later = (fn, ms) => setTimeout(fn, T(ms));
+
+  // ---- text ----
+  document.title = 'For ' + LETTER.to;
+  $$('[data-t]').forEach(el => el.textContent = LETTER[el.dataset.t]);
+  $$('[data-initial]').forEach(el => el.textContent = LETTER.to.charAt(0));
+  function paras(id, list) {
+    const box = $('#' + id);
+    return list.map(t => { const p = document.createElement('p'); p.className = 'fade'; p.textContent = t; box.appendChild(p); return p; });
+  }
+  const p1 = paras('p1', LETTER.page1);
+  const p2 = paras('p2', LETTER.page2);
+  const p4 = paras('p4', LETTER.page4);
+  const p5 = paras('p5', LETTER.page5);
+  function stagger(els, start, step) { els.forEach((e, i) => later(() => e.classList.add('on'), start + i * step)); return start + els.length * step; }
+
+  // ---- scenes / locks ----
+  const scenes = $$('.scene');
+  const unlocked = new Set();
+  const started = new Set();
+  const bar = $('#bar'), barFill = $('#bar span');
+  let cur = 0;
+  function unlock(i) { unlocked.add(i); const b = $('[data-next]', scenes[i]); if (b) b.disabled = false; }
+
+  const enter = {
+    0: () => later(() => $('#openRule').classList.add('on'), 600),
+    1: () => { $('#kingHint').textContent = $('#king').classList.contains('down') ? LETTER.kingDone : LETTER.kingHint; },
+    2: () => {
+      if (started.has(2)) return; started.add(2);
+      later(() => $('#p2hint').classList.add('on'), 500);
+      const end = stagger(p2, 1700, 2600);
+      later(() => $('#p2f').classList.add('on'), end + 600);
+      later(() => unlock(2), end + 2200);
+    },
+    4: () => {
+      if (started.has(4)) return; started.add(4);
+      later(() => $('#date').classList.add('on'), 400);
+      const end = stagger(p4, 1200, 1500);
+      later(sunrise, end);
+    },
+    5: () => {
+      const s = $('#smile'); s.classList.remove('go'); void s.getBoundingClientRect(); s.classList.add('go');
+      if (started.has(5)) return; started.add(5);
+      const end = stagger(p5, 1600, 1600);
+      later(() => $('#sig').classList.add('on'), end + 400);
+      later(() => unlock(5), end + 1400);
+    }
+  };
+
+  function show(i) {
+    scenes[cur].classList.remove('active');
+    cur = i;
+    scenes[cur].classList.add('active');
+    const pages = scenes.length - 2; // pages I..V
+    bar.classList.toggle('show', cur > 0 && cur <= pages);
+    barFill.style.width = Math.min(cur, pages) / pages * 100 + '%';
+    window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+    const h = $('h1, h2, p', scenes[cur]); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
+    if (enter[cur]) enter[cur]();
+  }
+  $$('[data-next]').forEach(b => b.addEventListener('click', () => { if (!b.disabled) show(cur + 1); }));
+  $$('[data-back]').forEach(b => b.addEventListener('click', () => show(cur - 1)));
+  enter[0]();
+
+  // ---- 0: the letter asks first ----
+  $('#yes').addEventListener('click', () => show(1));
+  $('#notyet').addEventListener('click', e => {
+    e.currentTarget.style.display = 'none';
+    $('#yes').textContent = 'I’m ready now';
+    $('#later').classList.add('on');
+  });
+
+  // ---- I: lay down the king ----
+  const king = $('#king');
+  king.addEventListener('click', () => {
+    if (king.classList.contains('down')) return;
+    king.classList.add('down'); king.disabled = true;
+    later(() => { const h = $('#kingHint'); h.textContent = LETTER.kingDone; h.classList.add('gold'); }, 1500);
+    const end = stagger(p1, 2000, 900);
+    later(() => unlock(1), end + 400);
+  });
+
+  // ---- III: chess memories ----
+  const board = $('#board');
+  for (let r = 7; r >= 0; r--) for (let f = 0; f < 8; f++) {
+    const sq = document.createElement('div'); sq.className = 'sq ' + ((r + f) % 2 ? 'l' : 'd'); board.appendChild(sq);
+  }
+  const place = (el, f, r) => { el.style.left = f * 12.5 + '%'; el.style.top = (7 - r) * 12.5 + '%'; };
+  const hers = document.createElement('span'); hers.className = 'pc hers'; hers.textContent = '\u265B\uFE0E';
+  const mine = document.createElement('span'); mine.className = 'pc mine'; mine.textContent = '\u265A\uFE0E';
+  const target = document.createElement('span'); target.className = 'target';
+  board.append(hers, mine, target);
+  place(hers, 3, 7); place(mine, 4, 0);
+  // [piece, file, rank]: the two pieces slowly come to stand side by side
+  const moves = [[mine, 4, 2], [hers, 3, 5], [mine, 4, 3], [hers, 3, 4], [mine, 4, 4]];
+  let mv = 0, para = null, busy = false;
+  place(target, moves[0][1], moves[0][2]);
+  const memBox = $('#p3');
+  function nextMove() {
+    if (busy || mv >= moves.length) return;
+    busy = true;
+    const [pc, f, r] = moves[mv];
+    place(pc, f, r); target.style.opacity = 0;
+    const m = LETTER.page3Moves[mv];
+    if (!m.join || !para) { para = document.createElement('p'); memBox.appendChild(para); }
+    const span = document.createElement('span'); span.textContent = m.text; para.appendChild(span);
+    later(() => span.classList.add('on'), 700);
+    mv++;
+    later(() => {
+      busy = false;
+      if (mv < moves.length) {
+        place(target, moves[mv][1], moves[mv][2]); target.style.opacity = 1;
+        $('#boardHint').textContent = 'Move ' + (mv + 1) + ' of ' + moves.length;
+      } else {
+        board.classList.add('done'); board.setAttribute('aria-disabled', 'true');
+        $('#boardHint').textContent = 'Side by side'; $('#boardHint').classList.add('gold');
+        later(() => $('#little').classList.add('on'), 600);
+        later(() => unlock(3), 1200);
+      }
+    }, 1400);
+  }
+  board.addEventListener('click', nextMove);
+  board.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); nextMove(); } });
+
+  // ---- IV: 6:30 sunrise + Muay Thai ----
+  const dawn = $('#dawn'), clock = $('#clock');
+  function sunrise() {
+    let m = 27;
+    const tick = setInterval(() => {
+      m++; clock.innerHTML = '6:' + m + '<small>AM</small>';
+      if (m === 30) {
+        clearInterval(tick); clock.classList.add('ring'); dawn.classList.add('up');
+        later(() => $('#p4after').classList.add('on'), 2600);
+        later(() => unlock(4), 4000);
+      }
+    }, T(800) || 1);
+  }
+  const strikes = ['jab', 'cross', 'teep', 'knee', 'elbow', 'roundhouse'];
+  let n = 0;
+  $('#bag').addEventListener('click', () => {
+    $('#bag').animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-13deg)' }, { transform: 'rotate(8deg)' }, { transform: 'rotate(-4deg)' }, { transform: 'rotate(1.5deg)' }, { transform: 'rotate(0)' }], { duration: 1500, easing: 'ease-out' });
+    const s = document.createElement('span'); s.className = 'strike'; s.textContent = strikes[n++ % strikes.length];
+    dawn.appendChild(s); setTimeout(() => s.remove(), 1000);
+  });
+
+  // ---- final ----
+  $('#again').addEventListener('click', () => show(0));
+})();
+</script>
+</body>
+</html>
