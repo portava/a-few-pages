@@ -275,19 +275,33 @@
     .little figcaption { font-size: 8.5px; letter-spacing: .14em; }
   }
   /* The opening film takes the seal's place when playback is available. */
-  #openingFilm {
-    display: block; width: min(100%, 408px, 49vh); width: min(100%, 408px, 49svh);
+  .cinema {
+    position: relative; display: block; width: min(100%, 408px, 49vh); width: min(100%, 408px, 49svh);
     height: auto; aspect-ratio: 1; margin: 0 auto 24px; border-radius: 18px;
     background: #382128; box-shadow: 0 0 0 4px #fffbf4, 0 0 0 5px var(--hair), 0 16px 40px -16px #67342c61;
   }
-  #openingFilm:not([hidden]) + .seal, #openingFilm[hidden], #later:not(.on) { display: none; }
+  #openingFilm { display: block; width: 100%; height: 100%; border-radius: inherit; }
+  .cinema:not([hidden]) + .seal, .cinema[hidden], #later:not(.on) { display: none; }
+  #playFilm {
+    position: absolute; inset: 0; border: 0; background: linear-gradient(transparent 55%, #2a160c66);
+    border-radius: inherit; color: white; padding-bottom: 7%; width: 100%; height: 100%;
+    display: flex; align-items: flex-end; justify-content: center;
+  }
+  #playFilm[hidden] { display: none; }
+  #playFilm span {
+    border-radius: 24px; background: #331d17df; border: 1px solid #fff4d79c;
+    display: inline-flex; align-items: center; gap: 10px; padding: 12px 20px;
+    font: 14px var(--sans); color: #fffaf2; transition: background .2s;
+  }
+  #playFilm:hover span, #playFilm:focus-visible span { background: #603723; }
+  #playFilm span::before { content: ""; border: 6px solid transparent; border-left: 10px solid; border-right: none; }
   body.home main { min-height: 100svh; padding-block: 26px; }
   #s0 .label { margin-bottom: 10px; }
   #s0 h1 { text-wrap: balance; margin-bottom: 16px; }
   #s0 .rule { margin-bottom: 14px; }
   #s0 .actions { margin-top: 20px; }
   @media (max-height: 690px) {
-    #openingFilm { width: min(100%, max(188px, 42svh)); margin-bottom: 16px; }
+    .cinema { width: min(100%, max(188px, 42svh)); margin-bottom: 16px; }
     #s0 h1 { font-size: 30px; margin-bottom: 10px; }
     #s0 .rule { margin-bottom: 8px; }
     #s0 [data-t="ask"] { margin-bottom: 10px; }
@@ -394,10 +408,13 @@ const LETTER = {
 <main>
   <!-- 0 · Opening: asks before it opens -->
   <section class="scene center active" id="s0">
-    <video id="openingFilm" width="720" height="720" preload="metadata" muted playsinline controls
+    <div class="cinema">
+    <video id="openingFilm" width="720" height="720" preload="metadata" playsinline controls
            poster="opening.jpg" src="opening.mp4" aria-label="A sunset cartoon for Su, with instrumental music">
       <a href="opening.mp4">Watch the opening cartoon</a>
     </video>
+    <button id="playFilm" type="button" hidden aria-label="Play the 20-second cartoon with sound"><span>Play · 0:20</span></button>
+    </div>
     <div class="seal" aria-hidden="true">
       <svg class="ringtext" viewBox="0 0 210 210">
         <defs><path id="circ" d="M105,105 m-92,0 a92,92 0 1,1 184,0 a92,92 0 1,1 -184,0"/></defs>
@@ -548,17 +565,24 @@ const LETTER = {
   const later = (fn, ms) => setTimeout(fn, T(ms));
 
   const film = $('#openingFilm');
-  film.addEventListener('error', () => { film.hidden = true; });
-  if (film.error) film.hidden = true;
-  // Return to the cover after the fade to black. Native controls allow replay.
-  film.addEventListener('ended', () => film.load());
-  if (!reduced && !film.hidden) {
-    film.muted = true;
-    film.autoplay = true;
-    const stopAutoplay = () => { film.autoplay = false; };
-    film.addEventListener('playing', stopAutoplay, { once: true });
-    film.play().catch(() => {}); // Manual playback is available if autoplay is blocked.
+  const playFilm = $('#playFilm');
+  function showCover() {
+    film.controls = false;
+    playFilm.hidden = false;
   }
+  function showSeal() { film.parentElement.hidden = true; }
+  film.addEventListener('error', showSeal);
+  if (film.error) showSeal();
+  showCover();
+  playFilm.addEventListener('click', () => {
+    playFilm.hidden = true;
+    film.controls = true;
+    film.play().catch(showCover);
+  });
+  film.addEventListener('ended', () => {
+    showCover();
+    film.load();
+  });
 
   // ---- text ----
   document.title = 'For ' + LETTER.to;
@@ -746,7 +770,6 @@ const LETTER = {
   function serve() {
     if (serving) return;
     serving = true;
-    film.autoplay = false;
     film.pause();
     const yes = $('#yes').getBoundingClientRect();
     const ov = $('#serve'), sx = $('#sx'), sy = $('#sy'), sh = $('#shuttle'), rk = $('#racket');
@@ -810,7 +833,6 @@ const LETTER = {
   }
   $('#yes').addEventListener('click', serve);
   $('#notyet').addEventListener('click', e => {
-    film.autoplay = false;
     film.pause();
     e.currentTarget.style.display = 'none';
     $('#yes').textContent = 'I’m ready now';
