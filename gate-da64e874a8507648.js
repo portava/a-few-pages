@@ -59,6 +59,12 @@
     $('#paper').textContent = bundle.css;
     document.body.className = 'home';
     document.body.replaceChildren(body);
+    // Keep play() inside the language button's own click for mobile audio.
+    const film = $('#openingFilm');
+    if (clip.url) {
+      film.src = clip.url;
+      clip.playback = film.play().then(() => true, () => false);
+    }
     const js = document.createElement('script');
     js.message = {letter,ui,clip,visit};
     js.src = asURL(bundle.script, 'text/javascript');
@@ -100,7 +106,11 @@
       const key = await crypto.subtle.importKey('raw', decode(data.key), 'AES-GCM', false, ['decrypt']);
       const bundle = parse(await unseal(key, 'message'));
       // The letter still opens on slow networks. The film uses the original seal as a fallback.
-      const clip = unseal(key,'film').then(bytes => asURL(bytes, 'video/mp4')).catch(() => null);
+      const clip = {url:null, playback:null};
+      clip.ready = unseal(key,'film').then(bytes => {
+        clip.url = asURL(bytes,'video/mp4');
+        return clip.url;
+      }).catch(() => null);
       released = true;
       $('#locked').hidden = true;
       choice.hidden = false;
