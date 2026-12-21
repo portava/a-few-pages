@@ -214,6 +214,15 @@
   @keyframes nod { 50% { transform: rotate(2.5deg); } }
   @media (max-width: 600px) { .bouquet { width: 46vw; } }
   @media (max-height: 700px) and (max-width: 600px) { .bouquet { width: 30vw; } }
+
+  /* ---- Badminton serve transition (on "Yes") ---- */
+  .serve { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
+  .serve .sx, .serve .sy { position: absolute; left: 0; top: 0; }
+  .serve .shuttle { display: block; width: 58px; height: auto; margin: -17px 0 0 -46px; filter: drop-shadow(0 6px 10px rgba(120,90,50,.25)); }
+  .serve .racket { position: absolute; width: 70px; height: auto; transform-origin: 50% 96%; opacity: 0; }
+  .trail { position: fixed; z-index: 59; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle, #f1dca8, rgba(201,160,90,.0) 70%); box-shadow: 0 0 8px 2px rgba(220,180,110,.55); animation: trailfade .9s ease-out forwards; }
+  @keyframes trailfade { to { opacity: 0; transform: scale(.2) translateY(10px); } }
   @keyframes sweep { 0% { transform: translateX(-120%); } 30%, 100% { transform: translateX(120%); } }
 
 
@@ -233,6 +242,26 @@
 <canvas id="dust" aria-hidden="true"></canvas>
 <div class="bouquet left" aria-hidden="true"></div>
 <div class="bouquet right" aria-hidden="true"></div>
+<div class="serve" id="serve" aria-hidden="true" hidden>
+  <svg class="racket" id="racket" viewBox="0 0 70 150">
+    <ellipse cx="35" cy="40" rx="26" ry="36" fill="none" stroke="#b08a4f" stroke-width="2.2"/>
+    <g stroke="#cbb79f" stroke-width=".7" opacity=".9">
+      <path d="M17 14v52M24 7v66M31 4v72M38 4v72M45 7v66M52 14v52"/>
+      <path d="M11 22h48M9 31h52M9 40h52M9 49h52M11 58h48M15 67h40"/>
+    </g>
+    <path d="M35 76v62" stroke="#b08a4f" stroke-width="3" stroke-linecap="round"/>
+    <rect x="31" y="112" width="8" height="34" rx="3" fill="#9a7442"/>
+  </svg>
+  <div class="sx" id="sx"><div class="sy" id="sy">
+    <svg class="shuttle" id="shuttle" viewBox="0 0 60 34">
+      <path d="M2 3 L38 12.5 L38 21.5 L2 31 Z" fill="#fffdf8" stroke="#cbb79f" stroke-width="1"/>
+      <path d="M10 6 L38 14 M10 28 L38 20 M18 9 L38 15.5 M18 25 L38 18.5" stroke="#e2d4c2" stroke-width=".8"/>
+      <rect x="36" y="11" width="4" height="12" rx="1" fill="#b08a4f"/>
+      <circle cx="47" cy="17" r="8.5" fill="#c9a46a"/>
+      <circle cx="44.5" cy="14.5" r="3" fill="#ecd8a8" opacity=".8"/>
+    </svg>
+  </div></div>
+</div>
 
 <!--
   =====================================================================
@@ -574,7 +603,61 @@ const LETTER = {
   enter[0]();
 
   // ---- 0: the letter asks first ----
-  $('#yes').addEventListener('click', () => show(1));
+
+  // ---- "Yes": badminton serve, then page I ----
+  let serving = false;
+  function serve() {
+    if (serving) return;
+    if (reduced) { show(1); return; }
+    serving = true;
+    const yes = $('#yes').getBoundingClientRect();
+    const ov = $('#serve'), sx = $('#sx'), sy = $('#sy'), sh = $('#shuttle'), rk = $('#racket');
+    ov.hidden = false;
+    const W = innerWidth, H = innerHeight;
+    const x0 = yes.left + yes.width / 2, y0 = yes.top + yes.height / 2;
+    sx.style.left = x0 + 'px'; sy.style.top = y0 + 'px';
+    // racket swings from just below-left of the button
+    rk.style.left = (x0 - 70) + 'px'; rk.style.top = (y0 - 40) + 'px';
+    rk.animate([
+      { opacity: 0, transform: 'rotate(-75deg)' },
+      { opacity: 1, transform: 'rotate(-75deg)', offset: .15 },
+      { opacity: 1, transform: 'rotate(35deg)', offset: .45, easing: 'ease-out' },
+      { opacity: 0, transform: 'rotate(45deg)' }
+    ], { duration: 650, fill: 'forwards' });
+    const dur = 1500, delay = 260;
+    const dx = (W + 120) - x0, peak = Math.max(40, H * .1) - y0, end = H * .32 - y0;
+    sx.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${dx}px)` }], { duration: dur, delay, easing: 'cubic-bezier(.3,.1,.7,1)', fill: 'forwards' });
+    sy.animate([
+      { transform: 'translateY(0)', easing: 'cubic-bezier(.15,.7,.4,1)' },
+      { transform: `translateY(${peak}px)`, offset: .5, easing: 'cubic-bezier(.6,0,.85,.4)' },
+      { transform: `translateY(${end}px)` }
+    ], { duration: dur, delay, fill: 'forwards' });
+    sh.animate([
+      { transform: 'rotate(-58deg)' }, { transform: 'rotate(-8deg)', offset: .5 }, { transform: 'rotate(34deg)' }
+    ], { duration: dur, delay, fill: 'forwards' });
+    // gold trail
+    let trailing = true;
+    setTimeout(() => {
+      (function drop() {
+        if (!trailing) return;
+        const r = sh.getBoundingClientRect();
+        const t = document.createElement('span'); t.className = 'trail';
+        t.style.left = (r.left + r.width * .25) + 'px'; t.style.top = (r.top + r.height / 2) + 'px';
+        document.body.appendChild(t); setTimeout(() => t.remove(), 900);
+        setTimeout(drop, 28);
+      })();
+    }, delay + 60);
+    const fadeOut = $('#s0').animate([{ opacity: 1, filter: 'blur(0px)', transform: 'scale(1)' }, { opacity: 0, filter: 'blur(6px)', transform: 'scale(.98)' }], { duration: 900, delay: delay + 250, easing: 'ease', fill: 'forwards' });
+    setTimeout(() => { trailing = false; }, delay + dur - 100);
+    setTimeout(() => {
+      show(1);
+      fadeOut.cancel();
+      ov.hidden = true;
+      [sx, sy, sh, rk].forEach(el => el.getAnimations().forEach(a => a.cancel()));
+      serving = false;
+    }, delay + dur - 250);
+  }
+  $('#yes').addEventListener('click', serve);
   $('#notyet').addEventListener('click', e => {
     e.currentTarget.style.display = 'none';
     $('#yes').textContent = 'I’m ready now';
