@@ -119,11 +119,11 @@
   <h1>Reading activity</h1>
   <form method="post">
     <input hidden type="text" autocomplete="username" value="Dashboard owner">
-    <label for="key">Owner key</label>
-    <input id="key" type="password" autocomplete="current-password" required maxlength="128" autocapitalize="none" spellcheck="false" aria-describedby="hint feedback">
+    <label for="key">Dashboard PIN</label>
+    <input id="key" type="password" inputmode="numeric" autocomplete="current-password" required maxlength="128" autocapitalize="none" spellcheck="false" aria-describedby="hint feedback">
     <button type="submit" disabled>Open dashboard</button>
     <p id="feedback" role="alert"></p>
-    <p id="hint">Use your private dashboard key. The letter password only opens the story.</p>
+    <p id="hint">Enter your four-digit dashboard PIN. The letter password only opens the story.</p>
     <noscript>Enable JavaScript to sign in.</noscript>
   </form>
 </main>

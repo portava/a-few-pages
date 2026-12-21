@@ -129,8 +129,12 @@ async function load(candidate) {
       body: JSON.stringify({owner_key:candidate})
     });
     if (pending !== request) return;
+    if (r.status === 429) {
+      lock('Too many attempts. Please try again in 15 minutes.');
+      return;
+    }
     if (r.status === 401 || r.status === 403) {
-      lock('Owner key not accepted. Check the key and try again.');
+      lock('Dashboard PIN not accepted. Check the PIN and try again.');
       input.focus();
       return;
     }
