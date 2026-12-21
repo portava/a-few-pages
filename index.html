@@ -220,6 +220,13 @@
   .serve .sx, .serve .sy { position: absolute; left: 0; top: 0; }
   .serve .shuttle { display: block; width: 58px; height: auto; margin: -17px 0 0 -46px; filter: drop-shadow(0 6px 10px rgba(120,90,50,.25)); }
   .serve .racket { position: absolute; width: 70px; height: auto; transform-origin: 50% 96%; opacity: 0; }
+  .serve.compact { background: rgba(250,245,239,.93); overflow: hidden; }
+  .serve.compact .racket { width: 70px; height: 150px; filter: contrast(1.4); }
+  .serve.compact .shuttle { width: 78px; height: 44px; margin: -22px 0 0 -61px;
+    transform-origin: 78% 50%; filter: contrast(1.35) drop-shadow(0 5px 6px #89602b55); }
+  .serve.compact ~ .trail { z-index: 61; }
+  .serve.still .racket { opacity: 1; transform: rotate(18deg); }
+  .serve.still .shuttle { transform: translate(56px,-38px) rotate(-36deg); }
   .trail { position: fixed; z-index: 59; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; pointer-events: none;
     background: radial-gradient(circle, #f1dca8, rgba(201,160,90,.0) 70%); box-shadow: 0 0 8px 2px rgba(220,180,110,.55); animation: trailfade .9s ease-out forwards; }
   @keyframes trailfade { to { opacity: 0; transform: scale(.2) translateY(10px); } }
@@ -701,24 +708,35 @@ const LETTER = {
   let serving = false;
   function serve() {
     if (serving) return;
-    if (reduced) { show(1); return; }
     serving = true;
     const yes = $('#yes').getBoundingClientRect();
     const ov = $('#serve'), sx = $('#sx'), sy = $('#sy'), sh = $('#shuttle'), rk = $('#racket');
     ov.hidden = false;
     const W = innerWidth, H = innerHeight;
-    const x0 = yes.left + yes.width / 2, y0 = yes.top + yes.height / 2;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches || !rk.animate;
+    const compact = still || W <= 600 || H <= 500 || matchMedia('(pointer: coarse)').matches;
+    ov.classList.toggle('compact', compact);
+    ov.classList.toggle('still', still);
+    const x0 = compact ? W * .48 : yes.left + yes.width / 2;
+    const y0 = compact ? Math.min(H * .62, H - 118) : yes.top + yes.height / 2;
     sx.style.left = x0 + 'px'; sy.style.top = y0 + 'px';
     // racket swings from just below-left of the button
     rk.style.left = (x0 - 70) + 'px'; rk.style.top = (y0 - 40) + 'px';
+    if (still) {
+      setTimeout(() => { ov.hidden = true; serving = false; show(1); }, 1100);
+      return;
+    }
+    const windup = compact ? 'rotate(-45deg)' : 'rotate(-75deg)';
     rk.animate([
-      { opacity: 0, transform: 'rotate(-75deg)' },
-      { opacity: 1, transform: 'rotate(-75deg)', offset: .15 },
+      { opacity: 0, transform: windup },
+      { opacity: 1, transform: windup, offset: .15 },
       { opacity: 1, transform: 'rotate(35deg)', offset: .45, easing: 'ease-out' },
       { opacity: 0, transform: 'rotate(45deg)' }
-    ], { duration: 650, fill: 'forwards' });
-    const dur = 1500, delay = 260;
-    const dx = (W + 120) - x0, peak = Math.max(40, H * .1) - y0, end = H * .32 - y0;
+    ], { duration: compact ? 950 : 650, fill: 'forwards' });
+    const dur = compact ? 1800 : 1500, delay = compact ? 380 : 260;
+    const dx = (W + (compact ? 34 : 120)) - x0;
+    const peak = Math.max(40, H * (compact ? .23 : .1)) - y0;
+    const end = H * (compact ? .53 : .32) - y0;
     sx.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${dx}px)` }], { duration: dur, delay, easing: 'cubic-bezier(.3,.1,.7,1)', fill: 'forwards' });
     sy.animate([
       { transform: 'translateY(0)', easing: 'cubic-bezier(.15,.7,.4,1)' },
@@ -727,7 +745,7 @@ const LETTER = {
     ], { duration: dur, delay, fill: 'forwards' });
     sh.animate([
       { transform: 'rotate(-58deg)' }, { transform: 'rotate(-8deg)', offset: .5 }, { transform: 'rotate(34deg)' }
-    ], { duration: dur, delay, fill: 'forwards' });
+    ], { duration: dur, delay, fill: 'both' });
     // gold trail
     let trailing = true;
     setTimeout(() => {
@@ -740,6 +758,7 @@ const LETTER = {
         setTimeout(drop, 28);
       })();
     }, delay + 60);
+    if (compact) ov.animate([{opacity:0},{opacity:1,offset:.1},{opacity:1,offset:.88},{opacity:0}], {duration:delay + dur - 100});
     const fadeOut = $('#s0').animate([{ opacity: 1, filter: 'blur(0px)', transform: 'scale(1)' }, { opacity: 0, filter: 'blur(6px)', transform: 'scale(.98)' }], { duration: 900, delay: delay + 250, easing: 'ease', fill: 'forwards' });
     setTimeout(() => { trailing = false; }, delay + dur - 100);
     setTimeout(() => {
@@ -748,7 +767,7 @@ const LETTER = {
       ov.hidden = true;
       [sx, sy, sh, rk].forEach(el => el.getAnimations().forEach(a => a.cancel()));
       serving = false;
-    }, delay + dur - 250);
+    }, delay + dur - (compact ? 100 : 250));
   }
   $('#yes').addEventListener('click', serve);
   $('#notyet').addEventListener('click', e => {
