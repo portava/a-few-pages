@@ -386,10 +386,6 @@ const LETTER = {
       <button class="btn fill" id="yes">Yes</button>
       <button class="btn quiet" id="notyet">Not yet</button>
     </div>
-    <label style="display:block;margin:24px auto 0;max-width:330px;font:14px/1.55 var(--sans);color:#745636">
-      <input type="checkbox" id="shareProgress" style="accent-color:#936c37">
-      Share my page progress and time on the letter with the sender (optional)
-    </label>
     <p class="soft fade" id="later" data-t="later" style="margin-top:34px"></p>
   </section>
 
@@ -654,38 +650,9 @@ const LETTER = {
     }
   };
 
-  // A new random ID per opt-in reading, never persisted across reloads.
-  let reading;
-  function reportProgress() {
-    if (!reading) return;
-    const now = performance.now();
-    if (reading.since !== null) reading.ms += now - reading.since;
-    reading.since = document.hidden ? null : now;
-    const payload = {v: reading.id, n: ++reading.step, p: cur, f: reading.max,
-      secs: Math.min(86400, Math.floor(reading.ms / 1000))};
-    fetch('https://dfojomocbbpidebwdbde.supabase.co/rest/v1/rpc/letter_progress', {
-      method: 'POST', keepalive: true, credentials: 'omit', referrerPolicy: 'no-referrer',
-      headers: {'Content-Type':'application/json', apikey:'sb_publishable_tqmUSuNrEx3i5sGEU_qQYQ_7JTumjjT'},
-      body: JSON.stringify(payload)
-    }).catch(() => {});
-  }
-  document.addEventListener('visibilitychange', reportProgress);
-  window.addEventListener('pagehide', reportProgress);
-  setInterval(() => { if (!document.hidden) reportProgress(); }, 30000);
   function show(i) {
-    if (i === 0) {
-      reportProgress();
-      reading = null;
-      $('#shareProgress').checked = false;
-    } else if (cur === 0 && $('#shareProgress').checked && window.crypto?.randomUUID) {
-      reading = {id: crypto.randomUUID(), step: 0, ms: 0, max: 1, since: null};
-    }
     scenes[cur].classList.remove('active');
     cur = i;
-    if (reading) {
-      reading.max = Math.max(reading.max, i);
-      reportProgress();
-    }
     scenes[cur].classList.add('active');
     document.body.classList.toggle('home', cur === 0);
     if (cur === 0) dust.start(); else dust.stop();
