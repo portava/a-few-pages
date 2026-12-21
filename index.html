@@ -650,9 +650,26 @@ const LETTER = {
     }
   };
 
+  // One count per milestone per document. No persistent visitor identifier.
+  const counted = new Set();
+  function countStage(page_no) {
+    if (counted.has(page_no) || document.visibilityState !== 'visible') return;
+    counted.add(page_no);
+    fetch('https://dfojomocbbpidebwdbde.supabase.co/rest/v1/rpc/story_count', {
+      method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true,
+      headers: {'Content-Type':'application/json', apikey:'sb_publishable_tqmUSuNrEx3i5sGEU_qQYQ_7JTumjjT'},
+      body: JSON.stringify({page_no})
+    }).catch(() => {});
+  }
+  function countVisible() { countStage(0); countStage(cur); }
+  document.addEventListener('visibilitychange', countVisible);
+  countVisible();
+
   function show(i) {
     scenes[cur].classList.remove('active');
+    if (cur === 6 && i === 0) countStage(7);
     cur = i;
+    countStage(i);
     scenes[cur].classList.add('active');
     document.body.classList.toggle('home', cur === 0);
     if (cur === 0) dust.start(); else dust.stop();
