@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src https://dfojomocbbpidebwdbde.supabase.co; form-action 'none'; base-uri 'none'">
+<title>A Few Pages · Reading activity</title>
+<style>
+  :root {
+    color-scheme:light;
+    --ink:#38281e; --muted:#745e4d; --gold:#875e31;
+    --line:#ddcdbb; --green:#25604b; --page:#faf5ef; --paper:#fffbf6;
+  }
+  * { box-sizing:border-box }
+  body {
+    background:var(--page); color:var(--ink); font:15px/1.55 system-ui,sans-serif;
+    margin:clamp(28px,7vh,80px) auto; padding:0 clamp(16px,5vw,56px); max-width:1190px;
+    font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased;
+  }
+  header, .topline { display:flex; align-items:center; justify-content:space-between; gap:10px 20px; flex-wrap:wrap }
+  header small { display:block; font-size:11px; letter-spacing:.19em; color:var(--gold) }
+  h1, h2, b { font:normal clamp(32px,5vw,52px)/1.15 Georgia,serif; margin:8px 0 0 }
+  h2 { font-size:clamp(25px,3.1vw,31px); margin:0 }
+  p { color:var(--muted); margin:8px 0 20px }
+  button {
+    background:#513925; color:var(--paper); padding:11px 23px; border:0; border-radius:24px;
+    font:500 14px/1.5 system-ui,sans-serif; cursor:pointer;
+  }
+  button:hover { background:#714e31 }
+  :focus-visible { outline:2px solid var(--gold); outline-offset:4px }
+  #totals {
+    display:grid; grid-template-columns:repeat(4,1fr); gap:22px 12px; margin:34px 0;
+    border-block:1px solid var(--line); padding:26px 0; color:var(--muted);
+  }
+  #totals b { display:block; margin-top:5px; color:var(--ink) }
+  #status { margin:0; font-size:13px }
+  #status.error { color:#8e3724 }
+  #list { border-bottom:1px solid var(--line) }
+  details { border-top:1px solid var(--line) }
+  summary {
+    display:grid; grid-template-columns:1.5fr 1fr .9fr auto; gap:14px; align-items:start;
+    grid-template-areas:"arrival access language outcome";
+    position:relative; list-style:none; cursor:pointer; padding:19px 0 19px 26px;
+  }
+  summary::-webkit-details-marker { display:none }
+  summary::before { content:'+'; color:var(--gold); position:absolute; top:16px; left:0; font:23px/1.2 Georgia,serif }
+  details[open] summary::before { content:'−' }
+  summary:hover strong, details[open] .arrival strong { color:var(--gold) }
+  summary strong, summary small { display:block; overflow-wrap:anywhere }
+  summary strong { font-size:14px; font-weight:600 }
+  summary small { font-size:13px; margin-top:3px; color:var(--muted) }
+  .arrival { grid-area:arrival }
+  .access { grid-area:access }
+  .access.accepted strong { color:var(--green) }
+  .language { grid-area:language }
+  .outcome { grid-area:outcome; text-align:right; min-width:114px }
+  .complete strong { display:inline-block; background:#e0ecdf; color:var(--green); border-radius:14px; padding:0 10px }
+  article { background:var(--paper); padding:20px 24px; margin:0 0 20px 26px; overflow-wrap:anywhere }
+  dl { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin:0; font-size:14px }
+  dt, caption { font-size:12px; color:var(--muted) }
+  dd { margin:3px 0 0 }
+  article p { margin:18px 0 0; border-top:1px solid var(--line); padding-top:14px; color:var(--ink); font-size:14px }
+  table { width:100%; text-align:left; border-collapse:collapse; margin-top:16px; font-size:14px }
+  caption { text-align:left; padding-bottom:5px }
+  td, th { padding:7px 0; border-top:1px solid #eee1d4; font-weight:400 }
+  td { text-align:right }
+  footer p { margin-top:22px; font-size:13px; line-height:1.7 }
+  @media(max-width:850px) {
+    summary { grid-template-columns:1.35fr 1fr; grid-template-areas:"arrival outcome" "access language"; gap:13px }
+    .language { text-align:right }
+    dl { grid-template-columns:repeat(2,1fr) }
+    article { margin-left:0; padding:16px }
+  }
+  @media(max-width:600px) {
+    #totals { grid-template-columns:repeat(2,1fr); margin:24px 0; padding:20px 0; font-size:14px }
+    button { padding:10px 17px }
+    summary { gap:12px 6px; padding:15px 0 15px 18px }
+    summary::before { top:12px }
+    summary strong { font-size:13px }
+    summary small { font-size:12px }
+    .outcome { min-width:0 }
+    .complete strong { padding:0 6px }
+    article { padding:14px }
+    dl { font-size:13px; gap:12px 8px }
+    .topline { gap:4px }
+  }
+  [hidden] { display:none !important }
+  .controls { display:flex; gap:10px }
+  button { min-height:44px }
+  button:disabled { opacity:.7 }
+  #lock { background:none; color:var(--ink); border:1px solid var(--line) }
+  #lock:hover { background:var(--paper) }
+  #signin {
+    max-width:380px; margin:clamp(38px,15svh,158px) auto 0;
+  }
+  #signin svg { display:block; margin:0 auto 23px; color:var(--gold) }
+  #signin h1 { font-size:clamp(31px,9vw,43px); text-align:center; margin-bottom:28px }
+  #signin small { display:block; font-size:11px; letter-spacing:.2em; color:var(--gold); text-align:center }
+  #signin label { font-size:14px; font-weight:600 }
+  #signin input, #signin button { display:block; width:100%; font-size:16px; padding:13px 15px }
+  #signin input { background:var(--paper); color:var(--ink); border:1px solid #aa8f75; margin:7px 0 14px; border-radius:9px }
+  #signin p { font-size:14px; margin:14px 0; text-align:center }
+  #feedback { color:#8e3724 }
+  #feedback:empty { display:none }
+</style>
+</head>
+<body>
+<main id="signin">
+  <svg aria-hidden="true" viewBox="0 0 92 64" width="92" height="64" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
+    <path d="M3 30h16m54 0h16M8 35h11m54 0h11"/>
+    <rect x="19" y="15" width="54" height="36" rx="3" fill="var(--paper)"/>
+    <path d="M20 16l26 19 26-19M20 50l19-20m14 0 19 20"/>
+    <circle cx="46" cy="32" r="12" fill="#704039" stroke="#62362e"/>
+    <g stroke="var(--paper)"><path d="M43 31v-2a3 3 0 0 1 6 0v2"/><rect x="41.5" y="31" width="9" height="7" rx="1.5"/></g>
+  </svg>
+  <small>A FEW PAGES &nbsp; / &nbsp; PRIVATE</small>
+  <h1>Reading activity</h1>
+  <form method="post">
+    <input hidden type="text" autocomplete="username" value="Dashboard owner">
+    <label for="key">Owner key</label>
+    <input id="key" type="password" autocomplete="current-password" required maxlength="128" autocapitalize="none" spellcheck="false" aria-describedby="hint feedback">
+    <button type="submit" disabled>Open dashboard</button>
+    <p id="feedback" role="alert"></p>
+    <p id="hint">Use your private dashboard key. The letter password only opens the story.</p>
+    <noscript>Enable JavaScript to sign in.</noscript>
+  </form>
+</main>
+<div id="report" hidden>
+<header>
+  <div><small>A FEW PAGES &nbsp; / &nbsp; PRIVATE</small><h1>Reading activity</h1></div>
+  <div class="controls">
+    <button type="button" id="refresh">Refresh</button>
+    <button type="button" id="lock">Lock</button>
+  </div>
+</header>
+<main>
+  <section id="totals" aria-label="Visit totals">
+    <div>Visits<b id="visits">—</b></div>
+    <div>Started<b id="starts">—</b></div>
+    <div>Reached the end<b id="ends">—</b></div>
+    <div>Completion<b id="rate">—</b></div>
+  </section>
+  <div class="topline">
+    <h2>Individual visits</h2>
+    <p id="status" role="status"></p>
+  </div>
+  <p>Open a visit for exact times, page sequence and visible time on each page. All times are local to this device.</p>
+  <div id="list"></div>
+</main>
+<footer>
+  <p>Latest 500 visits in the past 30 days. A successful unlock starts a visit. Language time is the first reading update after a choice. A reading starts on Page I. Completion is the share of starts that reached the closing scene. Earlier visits may have no password or language record.</p>
+  <p>A hidden tab may reopen. Inactivity is estimated after 45 seconds without an update. Visible time may include idle time.</p>
+</footer>
+</div>
+<script src="./dashboard.js"></script>
+</body>
+</html>
