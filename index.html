@@ -223,6 +223,29 @@
   .trail { position: fixed; z-index: 59; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; pointer-events: none;
     background: radial-gradient(circle, #f1dca8, rgba(201,160,90,.0) 70%); box-shadow: 0 0 8px 2px rgba(220,180,110,.55); animation: trailfade .9s ease-out forwards; }
   @keyframes trailfade { to { opacity: 0; transform: scale(.2) translateY(10px); } }
+
+  /* ---- Closing: K-pop dancer ---- */
+  .stage { position: relative; width: 240px; height: 270px; margin: 0 auto 6px; }
+  .stage::before { content: ""; position: absolute; left: 50%; top: 6px; width: 230px; height: 260px; margin-left: -115px;
+    background: radial-gradient(ellipse 50% 55% at 50% 45%, rgba(244,201,195,.55), rgba(244,201,195,0) 70%); }
+  .stage .floor { position: absolute; left: 50%; bottom: 14px; width: 150px; height: 16px; margin-left: -75px; border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(176,138,79,.28), rgba(176,138,79,0) 70%); }
+  .stage svg { position: relative; display: block; width: 100%; height: 100%; overflow: visible; }
+  .stage .limb { stroke: var(--gold); stroke-width: 6; stroke-linecap: round; fill: none; }
+  .stage .head { fill: #fffaf2; stroke: var(--gold); stroke-width: 3.5; }
+  .stage .hair { fill: none; stroke: #9a7442; stroke-width: 6; stroke-linecap: round; }
+  .stage .hand { fill: var(--gold); }
+  .count { position: absolute; top: 4px; right: 4px; font-family: var(--display); font-style: italic; font-size: 22px; color: var(--gold); opacity: 0; }
+  .count.pop { animation: countpop .45s var(--ease); }
+  @keyframes countpop { 0% { opacity: 0; transform: scale(1.5); } 30% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
+  .star { position: absolute; width: 10px; height: 10px; pointer-events: none; animation: star 1s ease-out forwards; }
+  .star::before { content: ""; position: absolute; inset: 0; background: var(--gold); clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
+  @keyframes star { from { opacity: 1; transform: scale(.4); } to { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.1) rotate(80deg); } }
+  .ps { max-width: 420px; margin: 18px auto 0; }
+  .ps .label { margin-bottom: 10px; }
+  .ps p { font-family: var(--display); font-style: italic; font-size: clamp(22px, 5vw, 27px); line-height: 1.45; color: var(--ivory); margin: 0; }
+  .final .closing { margin-top: 44px; padding-top: 30px; border-top: 1px solid var(--hair); }
+  .final .actions { gap: 36px; margin-top: 34px; }
   @keyframes sweep { 0% { transform: translateX(-120%); } 30%, 100% { transform: translateX(120%); } }
 
 
@@ -321,6 +344,8 @@ const LETTER = {
     "I’m grateful we met. I should have been more thoughtful with your trust, and I’m sorry."
   ],
 
+  // Closing screen: a K-pop dance, then this note.
+  ps: "You killed it in that video you showed me. Keep up the good work.",
   final: "Thank you for reading."
 };
 </script>
@@ -439,13 +464,35 @@ const LETTER = {
 
   <!-- Final -->
   <section class="scene center final" id="s6">
-    <div class="monogram" aria-hidden="true">
-      <svg viewBox="0 0 132 132"><circle cx="66" cy="66" r="65"/><circle class="inner" cx="66" cy="66" r="58"/></svg>
-      <span data-initial></span>
+    <div class="stage" id="stage" aria-hidden="true">
+      <div class="floor"></div>
+      <span class="count" id="count"></span>
+      <svg viewBox="0 0 200 240">
+        <g id="dBody">
+          <g id="dLegL"><line class="limb" x1="94" y1="140" x2="94" y2="174"/><g id="dShinL"><line class="limb" x1="94" y1="174" x2="94" y2="208"/></g></g>
+          <g id="dLegR"><line class="limb" x1="106" y1="140" x2="106" y2="174"/><g id="dShinR"><line class="limb" x1="106" y1="174" x2="106" y2="208"/></g></g>
+          <g id="dTorso">
+            <line class="limb" x1="100" y1="140" x2="100" y2="88"/>
+            <line class="limb" x1="90" y1="92" x2="110" y2="92"/>
+            <g id="dArmL"><line class="limb" x1="90" y1="92" x2="90" y2="118"/><g id="dForeL"><line class="limb" x1="90" y1="118" x2="90" y2="142"/><circle class="hand" cx="90" cy="144" r="3.5"/></g></g>
+            <g id="dArmR"><line class="limb" x1="110" y1="92" x2="110" y2="118"/><g id="dForeR"><line class="limb" x1="110" y1="118" x2="110" y2="142"/><circle class="hand" cx="110" cy="144" r="3.5"/></g></g>
+            <g id="dHead">
+              <g id="dHair"><path class="hair" d="M108 62 C122 60 128 74 124 90"/></g>
+              <circle class="head" cx="100" cy="68" r="13"/>
+            </g>
+          </g>
+        </g>
+      </svg>
     </div>
-    <p data-t="final" style="font-family:var(--display);font-size:26px;color:var(--ivory)"></p>
-    <p class="label" style="margin-top:8px">— <span data-t="from"></span></p>
-    <div class="actions center"><button class="back" id="again">Read again</button></div>
+    <div class="ps">
+      <p class="label">P.S.</p>
+      <p data-t="ps"></p>
+    </div>
+    <div class="closing">
+      <p data-t="final" style="font-family:var(--display);font-size:24px;color:var(--ivory);margin:0 0 6px"></p>
+      <p class="label" style="margin:0">— <span data-t="from"></span></p>
+    </div>
+    <div class="actions center"><button class="back" id="encore">Encore</button><button class="back" id="again">Read again</button></div>
   </section>
 </main>
 
@@ -576,6 +623,7 @@ const LETTER = {
       const end = stagger(p4, 1200, 1500);
       later(sunrise, end);
     },
+    6: () => dancer.play(),
     5: () => {
       const s = $('#smile'); s.classList.remove('go'); void s.getBoundingClientRect(); s.classList.add('go');
       if (started.has(5)) return; started.add(5);
@@ -591,6 +639,7 @@ const LETTER = {
     scenes[cur].classList.add('active');
     document.body.classList.toggle('home', cur === 0);
     if (cur === 0) dust.start(); else dust.stop();
+    if (cur !== 6) dancer.stop();
     const pages = scenes.length - 2; // pages I..V
     bar.classList.toggle('show', cur > 0 && cur <= pages);
     barFill.style.width = Math.min(cur, pages) / pages * 100 + '%';
@@ -736,6 +785,76 @@ const LETTER = {
     const s = document.createElement('span'); s.className = 'strike'; s.textContent = strikes[n++ % strikes.length];
     dawn.appendChild(s); setTimeout(() => s.remove(), 1000);
   });
+
+
+  // ---- Closing: K-pop dance ----
+  const dancer = (function () {
+    const el = id => document.getElementById(id);
+    const J = { body: el('dBody'), torso: el('dTorso'), head: el('dHead'), hair: el('dHair'),
+      aL: el('dArmL'), fL: el('dForeL'), aR: el('dArmR'), fR: el('dForeR'),
+      lL: el('dLegL'), sL: el('dShinL'), lR: el('dLegR'), sR: el('dShinR') };
+    // pose = [x, y, torso, head, armL, foreL, armR, foreR, legL, shinL, legR, shinR, hair]
+    const P = {
+      stand:  [ 0,  0,  0,  0,  12,  8, -12, -8,   4,   0,  -4,   0,  0],
+      ready:  [ 0,  3,  0,  6,  20, 70, -20,-70,   6,  -6,  -6,   6,  6],
+      vUp:    [ 0, -6,  0, -6, 150, 10,-150,-10,  10,   0, -10,   0, 22],
+      popL:   [-8,  2, -9,  8,  40, 70,-168,  0,  22, -12,  -2,   0,-18],
+      popR:   [ 8,  2,  9, -8, 168,  0, -40,-70,   2,   0, -22,  12, 18],
+      cross:  [ 0,  4,  4,  0,  62,112, -62,-112,  4, -20, -14,  30, 10],
+      wave:   [ 8,  0,  8, -6,  24, 20,-100,-70,   2,   0, -22,  -6,-22],
+      groove: [ 0, 10,  0,  8,  70,-80, -70, 80,  30, -52, -30,  52, 16],
+      point:  [ 4, -2,  6, -4,  30, 30, -92,  0,   6,   0, -18,   0,-12],
+      spinA:  [ 0, -2, -4,  0, 100,-40,-100, 40,  12, -20, -12,  20, 30],
+      end:    [-4, -2, -6,  4,  44,-112,-165,-12, 16,  -6,  -6,   0, 26]
+    };
+    const routine = ['vUp','popL','popR','cross','wave','groove','point','vUp',
+                     'popR','popL','groove','spinA','cross','wave','groove','end'];
+    let cur = P.stand.slice(), tgt = P.stand.slice(), raf = null, timers = [];
+    function apply() {
+      const [x, y, t, h, aL, fL, aR, fR, lL, sL, lR, sR, hr] = cur;
+      J.body.setAttribute('transform', `translate(${x} ${y})`);
+      J.torso.setAttribute('transform', `rotate(${t} 100 140)`);
+      J.head.setAttribute('transform', `rotate(${h} 100 82)`);
+      J.hair.setAttribute('transform', `rotate(${hr} 108 62)`);
+      J.aL.setAttribute('transform', `rotate(${aL} 90 92)`);  J.fL.setAttribute('transform', `rotate(${fL} 90 118)`);
+      J.aR.setAttribute('transform', `rotate(${aR} 110 92)`); J.fR.setAttribute('transform', `rotate(${fR} 110 118)`);
+      J.lL.setAttribute('transform', `rotate(${lL} 94 140)`);  J.sL.setAttribute('transform', `rotate(${sL} 94 174)`);
+      J.lR.setAttribute('transform', `rotate(${lR} 106 140)`); J.sR.setAttribute('transform', `rotate(${sR} 106 174)`);
+    }
+    function loop() {
+      for (let i = 0; i < cur.length; i++) cur[i] += (tgt[i] - cur[i]) * (i === 12 ? .12 : .3);
+      apply(); raf = requestAnimationFrame(loop);
+    }
+    const stage = el('stage'), count = el('count');
+    function sparkle() {
+      for (let k = 0; k < 7; k++) {
+        const st = document.createElement('span'); st.className = 'star';
+        st.style.left = (35 + Math.random() * 30) + '%'; st.style.top = (20 + Math.random() * 30) + '%';
+        st.style.setProperty('--dx', (Math.random() * 140 - 70) + 'px'); st.style.setProperty('--dy', (Math.random() * -90 - 10) + 'px');
+        stage.appendChild(st); setTimeout(() => st.remove(), 1000);
+      }
+    }
+    function say(t) { count.textContent = t; count.classList.remove('pop'); void count.offsetWidth; count.classList.add('pop'); }
+    function stop() { timers.forEach(clearTimeout); timers = []; if (raf) cancelAnimationFrame(raf); raf = null; }
+    function play() {
+      stop();
+      cur = P.stand.slice(); tgt = P.ready.slice(); apply();
+      if (reduced) { cur = P.end.slice(); apply(); return; }
+      loop();
+      const beat = 440;
+      ['5', '6', '7', '8'].forEach((c, i) => timers.push(setTimeout(() => say(c), 500 + i * beat)));
+      const start = 500 + 4 * beat;
+      routine.forEach((name, i) => timers.push(setTimeout(() => {
+        tgt = P[name].slice();
+        if (name !== 'end') tgt[1] += 3; // little bounce on every beat
+        if (i === 7 || i === routine.length - 1) sparkle();
+      }, start + i * beat)));
+      timers.push(setTimeout(() => { cancelAnimationFrame(raf); raf = null; cur = P.end.slice(); apply(); }, start + routine.length * beat + 900));
+    }
+    apply();
+    return { play, stop };
+  })();
+  $('#encore').addEventListener('click', () => dancer.play());
 
   // ---- final ----
   $('#again').addEventListener('click', () => show(0));
